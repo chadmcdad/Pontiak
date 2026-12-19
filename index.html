@@ -7,10 +7,11 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/matter-js/0.20.0/matter.min.js"></script>
   <style>
     :root {
-      --panel: rgba(13, 19, 34, 0.8);
+      --panel: rgba(12, 18, 32, 0.72);
       --border: rgba(255, 255, 255, 0.16);
-      --text: #f7f9fc;
+      --text: #f8fafc;
       --accent: #ffd166;
+      --accent-2: #4ecdc4;
     }
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
     html, body {
@@ -19,8 +20,8 @@
       width: 100%;
       height: 100%;
       overflow: hidden;
-      background: #121826;
-      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: #0b1220;
+      font-family: ui-rounded, "SF Pro Rounded", system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
       color: var(--text);
       touch-action: none;
     }
@@ -28,9 +29,9 @@
 
     .hud {
       position: fixed;
-      top: 12px;
-      left: 12px;
-      right: 12px;
+      top: 14px;
+      left: 14px;
+      right: 14px;
       display: flex;
       justify-content: space-between;
       align-items: flex-start;
@@ -42,14 +43,26 @@
     .pill {
       background: var(--panel);
       border: 1px solid var(--border);
-      backdrop-filter: blur(8px);
-      border-radius: 14px;
-      padding: 8px 12px;
-      font-size: 13px;
-      line-height: 1.2;
-      box-shadow: 0 8px 24px rgba(0,0,0,0.25);
+      backdrop-filter: blur(12px);
+      border-radius: 16px;
+      padding: 8px 14px;
+      font-size: 11px;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: #cbd5e1;
+      line-height: 1.15;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
     }
-    .pill strong { display: block; font-size: 17px; color: var(--accent); }
+    .pill strong {
+      display: block;
+      margin-top: 2px;
+      font-size: 18px;
+      letter-spacing: -0.01em;
+      text-transform: none;
+      color: var(--accent);
+      font-variant-numeric: tabular-nums;
+    }
+    .pill.power strong { color: #7dd3fc; }
 
     .overlay {
       position: fixed;
@@ -57,42 +70,56 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      background: rgba(9, 13, 24, 0.68);
-      backdrop-filter: blur(6px);
+      background: radial-gradient(circle at 50% 35%, rgba(30, 58, 95, 0.45), rgba(7, 11, 20, 0.82));
+      backdrop-filter: blur(8px);
       z-index: 20;
       padding: 20px;
     }
     .overlay.hidden { display: none; }
     .card {
-      width: min(440px, 100%);
-      background: #141c2e;
-      border: 1px solid var(--border);
-      border-radius: 22px;
-      padding: 24px;
+      width: min(450px, 100%);
+      background: linear-gradient(180deg, rgba(24, 35, 58, 0.96), rgba(14, 21, 36, 0.98));
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 26px;
+      padding: 28px 24px;
       text-align: center;
-      box-shadow: 0 20px 60px rgba(0,0,0,0.45);
+      box-shadow: 0 28px 80px rgba(0, 0, 0, 0.6);
     }
-    .card h1 { margin: 0 0 8px; font-size: 28px; }
-    .card p { margin: 0 0 18px; color: #c7d2e5; font-size: 14px; line-height: 1.5; }
+    .badge {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(255, 209, 102, 0.16);
+      border: 1px solid rgba(255, 209, 102, 0.35);
+      color: var(--accent);
+      font-size: 12px;
+      font-weight: 700;
+      margin-bottom: 10px;
+    }
+    .card h1 { margin: 0 0 8px; font-size: 34px; letter-spacing: -0.02em; }
+    .card p { margin: 0 0 20px; color: #cbd5e1; font-size: 14px; line-height: 1.55; }
     .btn {
       appearance: none;
       border: 0;
-      border-radius: 14px;
-      padding: 13px 20px;
+      border-radius: 16px;
+      padding: 14px 22px;
       font-size: 16px;
-      font-weight: 700;
+      font-weight: 800;
       cursor: pointer;
-      background: var(--accent);
-      color: #161b26;
+      background: linear-gradient(180deg, #ffe08a, #f5b935);
+      color: #131824;
       width: 100%;
+      box-shadow: 0 10px 24px rgba(245, 185, 53, 0.3);
+      transition: transform 0.1s ease;
     }
     .btn:active { transform: scale(0.98); }
 
     .touch-bar {
       position: fixed;
       bottom: 14px;
-      left: 12px;
-      right: 12px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: min(620px, calc(100% - 24px));
       display: grid;
       grid-template-columns: repeat(5, 1fr);
       gap: 8px;
@@ -103,15 +130,21 @@
       border: 1px solid var(--border);
       background: var(--panel);
       color: var(--text);
-      border-radius: 14px;
-      padding: 13px 6px;
+      border-radius: 16px;
+      padding: 13px 8px;
       font-size: 15px;
-      font-weight: 700;
-      backdrop-filter: blur(8px);
+      font-weight: 800;
+      backdrop-filter: blur(12px);
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.3);
       touch-action: manipulation;
+      transition: transform 0.08s ease, background 0.12s ease;
     }
-    .tbtn:active { background: rgba(255, 209, 102, 0.25); transform: translateY(1px); }
-    .tbtn.push { border-color: rgba(255, 209, 102, 0.55); color: var(--accent); }
+    .tbtn:active { background: rgba(255, 209, 102, 0.25); transform: translateY(2px); }
+    .tbtn.push {
+      border-color: rgba(255, 209, 102, 0.5);
+      color: var(--accent);
+      background: rgba(34, 29, 18, 0.78);
+    }
   </style>
 </head>
 <body>
@@ -122,7 +155,7 @@
       <div class="pill">Rekord<strong id="hudBest">0.0 m</strong></div>
     </div>
     <div class="hud-group">
-      <div class="pill">Power-up<strong id="hudPower">Normal</strong></div>
+      <div class="pill power">Power-up<strong id="hudPower">Normal</strong></div>
     </div>
   </div>
 
@@ -138,9 +171,10 @@
 
   <div class="overlay" id="overlay">
     <div class="card">
+      <div class="badge">FYSIK-TORNET</div>
       <h1 id="ovTitle">Pontiak</h1>
       <p id="ovText">
-        Bitarna faller konstant. Flytta stegvis med <strong>← / →</strong>, gör snabb push med
+        Bygg så högt du vågar innan tornet välter. Flytta med <strong>← / →</strong>, gör snabb push med
         <strong>Shift + ←/→</strong> (eller <strong>« Push / Push »</strong>), rotera med <strong>↑ / R</strong>
         och snabb-droppa med <strong>↓ / Space</strong>.
       </p>
@@ -184,7 +218,7 @@
     const ovText = document.getElementById("ovText");
     const btnStart = document.getElementById("btnStart");
 
-    const STORAGE_KEY = "pontiak_best_v2";
+    const STORAGE_KEY = "pontiak_best_v3";
     let bestMeters = Number(localStorage.getItem(STORAGE_KEY) || 0);
     hudBest.textContent = `${bestMeters.toFixed(1)} m`;
 
@@ -206,39 +240,57 @@
       } catch (_) {}
     }
 
-    const WORLD_WIDTH = 1200;
+    const WORLD_WIDTH = 1000;
     const PLATFORM_Y = 760;
-    const PLATFORM_W = 280;
-    const PLATFORM_H = 34;
-    const STEP_X = 46;
-    const PUSH_X = 115;
+    const PLATFORM_W = 330;
+    const PLATFORM_H = 42;
+    const STEP_X = 48;
+    const PUSH_X = 120;
     const FALL_SPEED_BASE = 1.65;
     const DROP_ZONE_Y = 120;
-    const FAIL_Y = 1040;
+    const FAIL_Y = 1030;
 
     const PIECE_DEFS = [
-      { kind: "rect", w: 128, h: 44, color: "#ff6b6b" },
-      { kind: "rect", w: 72,  h: 72, color: "#4ecdc4" },
-      { kind: "lshape", w: 112, h: 86, color: "#ffd166" },
-      { kind: "tshape", w: 132, h: 78, color: "#a78bfa" },
-      { kind: "bar", w: 176, h: 36, color: "#5ec8fa" }
+      { kind: "rect", w: 138, h: 48, color: "#ff6b6b", dark: "#b93838" },
+      { kind: "rect", w: 78,  h: 78, color: "#4ecdc4", dark: "#238882" },
+      { kind: "lshape", w: 118, h: 90, color: "#ffd166", dark: "#b88619" },
+      { kind: "tshape", w: 138, h: 82, color: "#a78bfa", dark: "#6343c7" },
+      { kind: "bar", w: 188, h: 40, color: "#5ec8fa", dark: "#257aa8" }
     ];
 
     const POWERS = [
-      { id: "normal", label: "Normal", color: null, density: 0.0022 },
-      { id: "glue", label: "🩷 Superlim", color: "#ff5ca8", density: 0.0026 },
-      { id: "mini", label: "💎 Minibit", color: "#38bdf8", density: 0.0020 },
-      { id: "heavy", label: "⚓ Tungsten", color: "#94a3b8", density: 0.0085 }
+      { id: "normal", label: "Normal", color: null, dark: null, density: 0.0022 },
+      { id: "glue", label: "🩷 Superlim", color: "#ff5ca8", dark: "#ad2668", density: 0.0026 },
+      { id: "mini", label: "💎 Minibit", color: "#38bdf8", dark: "#0c74a8", density: 0.0020 },
+      { id: "heavy", label: "⚓ Tungsten", color: "#94a3b8", dark: "#475569", density: 0.0085 }
     ];
+
+    const clouds = Array.from({ length: 8 }, (_, i) => ({
+      x: (i * 190) % 1400,
+      y: 150 + (i % 4) * 165,
+      w: 120 + (i % 3) * 55,
+      speed: 0.14 + (i % 3) * 0.07,
+      alpha: 0.08 + (i % 3) * 0.04
+    }));
+
+    const stars = Array.from({ length: 70 }, (_, i) => ({
+      x: ((i * 173) % 1000),
+      y: ((i * 97) % 620),
+      r: 0.8 + (i % 3) * 0.7,
+      twinkle: i * 0.7
+    }));
 
     let engine, world, platform;
     let placedPieces = [];
+    let particles = [];
     let activePiece = null;
     let pieceCounter = 0;
     let running = false;
     let cameraY = 0;
+    let shake = 0;
     let lastTapTime = 0;
     let spawnTimer = null;
+    let tick = 0;
 
     function resize() {
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -249,31 +301,55 @@
     window.addEventListener("resize", resize);
     resize();
 
+    function spawnParticles(x, y, color, count = 14) {
+      for (let i = 0; i < count; i++) {
+        const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.5;
+        const speed = 1.8 + Math.random() * 4.5;
+        particles.push({
+          x,
+          y,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed - 1.5,
+          life: 1,
+          decay: 0.028 + Math.random() * 0.025,
+          size: 3 + Math.random() * 5,
+          color
+        });
+      }
+    }
+
     function createCompoundBody(def, x, y, angle, power, isSensor = false) {
-      const scale = power.id === "mini" ? 0.62 : 1;
+      const scale = power.id === "mini" ? 0.64 : 1;
       const density = power.density;
       const friction = power.id === "glue" ? 1.0 : 0.68;
       const restitution = power.id === "glue" ? 0.0 : 0.14;
       const color = power.color || def.color;
+      const dark = power.dark || def.dark;
       const opts = { density, friction, restitution, isSensor };
 
       let body;
       if (def.kind === "rect" || def.kind === "bar") {
-        body = Bodies.rectangle(x, y, def.w * scale, def.h * scale, { ...opts, chamfer: { radius: 8 } });
+        body = Bodies.rectangle(x, y, def.w * scale, def.h * scale, { ...opts, chamfer: { radius: 10 } });
       } else if (def.kind === "lshape") {
-        const u = 36 * scale;
-        const p1 = Bodies.rectangle(x - u * 0.4, y + u * 0.45, u * 2.2, u * 0.85, { chamfer: { radius: 6 } });
-        const p2 = Bodies.rectangle(x - u * 1.05, y - u * 0.25, u * 0.85, u * 1.9, { chamfer: { radius: 6 } });
+        const u = 38 * scale;
+        const p1 = Bodies.rectangle(x - u * 0.4, y + u * 0.45, u * 2.2, u * 0.85, { chamfer: { radius: 7 } });
+        const p2 = Bodies.rectangle(x - u * 1.05, y - u * 0.25, u * 0.85, u * 1.9, { chamfer: { radius: 7 } });
         body = Body.create({ parts: [p1, p2], ...opts });
       } else {
-        const u = 36 * scale;
-        const p1 = Bodies.rectangle(x, y - u * 0.45, u * 2.6, u * 0.82, { chamfer: { radius: 6 } });
-        const p2 = Bodies.rectangle(x, y + u * 0.35, u * 0.88, u * 1.35, { chamfer: { radius: 6 } });
+        const u = 38 * scale;
+        const p1 = Bodies.rectangle(x, y - u * 0.45, u * 2.6, u * 0.82, { chamfer: { radius: 7 } });
+        const p2 = Bodies.rectangle(x, y + u * 0.35, u * 0.88, u * 1.35, { chamfer: { radius: 7 } });
         body = Body.create({ parts: [p1, p2], ...opts });
       }
 
       Body.setAngle(body, angle);
-      body.gameMeta = { color, powerId: power.id };
+      body.gameMeta = {
+        color,
+        dark,
+        powerId: power.id,
+        blinkOffset: Math.random() * 120,
+        settledAt: 0
+      };
       return body;
     }
 
@@ -285,15 +361,17 @@
       engine = Engine.create({ gravity: { x: 0, y: 0.95 } });
       world = engine.world;
       placedPieces = [];
+      particles = [];
       activePiece = null;
       pieceCounter = 0;
       cameraY = 0;
+      shake = 0;
 
       platform = Bodies.rectangle(WORLD_WIDTH / 2, PLATFORM_Y, PLATFORM_W, PLATFORM_H, {
         isStatic: true,
-        friction: 0.85,
-        restitution: 0.08,
-        chamfer: { radius: 10 }
+        friction: 0.88,
+        restitution: 0.06,
+        chamfer: { radius: 12 }
       });
       World.add(world, platform);
 
@@ -332,8 +410,8 @@
       const def = PIECE_DEFS[Math.floor(Math.random() * PIECE_DEFS.length)];
       const power = pickPower();
       const topY = getTowerTopY();
-      const spawnY = Math.min(DROP_ZONE_Y, topY - 260);
-      const startX = WORLD_WIDTH / 2 + ((Math.random() - 0.5) * 60);
+      const spawnY = Math.min(DROP_ZONE_Y, topY - 250);
+      const startX = WORLD_WIDTH / 2 + ((Math.random() - 0.5) * 50);
 
       const body = createCompoundBody(def, startX, spawnY, 0, power, false);
       Body.setStatic(body, true);
@@ -358,7 +436,7 @@
       activePiece.locked = true;
       const b = activePiece.body;
       Body.setStatic(b, false);
-      Body.setVelocity(b, { x: 0, y: 1.5 });
+      Body.setVelocity(b, { x: 0, y: 1.6 });
 
       if (activePiece.power.id === "glue") {
         Body.setAngularVelocity(b, 0);
@@ -367,19 +445,24 @@
         b.density = 0.015;
       }
 
+      b.gameMeta.settledAt = tick;
       placedPieces.push(b);
-      playTone(250 + Math.min(placedPieces.length * 14, 320), 0.09, "triangle", 0.09);
-      activePiece = null;
 
+      const isHeavy = activePiece.power.id === "heavy";
+      shake = Math.max(shake, isHeavy ? 11 : 5);
+      spawnParticles(b.position.x, b.bounds.max.y - 4, b.gameMeta.color, isHeavy ? 22 : 12);
+      playTone(isHeavy ? 140 : 250 + Math.min(placedPieces.length * 14, 320), 0.1, isHeavy ? "sawtooth" : "triangle", 0.09);
+
+      activePiece = null;
       spawnTimer = setTimeout(() => {
         if (running && !activePiece) spawnNextPiece();
-      }, 260);
+      }, 240);
     }
 
     function stepMove(dir) {
       if (!running || !activePiece || activePiece.locked) return;
-      const minX = WORLD_WIDTH / 2 - PLATFORM_W * 1.45;
-      const maxX = WORLD_WIDTH / 2 + PLATFORM_W * 1.45;
+      const minX = WORLD_WIDTH / 2 - PLATFORM_W * 1.15;
+      const maxX = WORLD_WIDTH / 2 + PLATFORM_W * 1.15;
       activePiece.x = Math.max(minX, Math.min(maxX, activePiece.x + dir * STEP_X));
       Body.setPosition(activePiece.body, { x: activePiece.x, y: activePiece.y });
       playTone(460, 0.035, "sine", 0.04);
@@ -387,12 +470,12 @@
 
     function pushPiece(dir) {
       if (!running || !activePiece || activePiece.locked || activePiece.pushCooldown > 0) return;
-      const minX = WORLD_WIDTH / 2 - PLATFORM_W * 1.65;
-      const maxX = WORLD_WIDTH / 2 + PLATFORM_W * 1.65;
+      const minX = WORLD_WIDTH / 2 - PLATFORM_W * 1.3;
+      const maxX = WORLD_WIDTH / 2 + PLATFORM_W * 1.3;
       activePiece.x = Math.max(minX, Math.min(maxX, activePiece.x + dir * PUSH_X));
       activePiece.pushCooldown = 12;
       Body.setPosition(activePiece.body, { x: activePiece.x, y: activePiece.y });
-      Body.setVelocity(activePiece.body, { x: dir * 6, y: 0 });
+      spawnParticles(activePiece.x - dir * 28, activePiece.y, "#ffd166", 7);
       playTone(620, 0.06, "sawtooth", 0.05);
     }
 
@@ -445,6 +528,21 @@
     }
 
     function update() {
+      tick += 1;
+      for (const c of clouds) {
+        c.x += c.speed;
+        if (c.x > WORLD_WIDTH + 220) c.x = -220;
+      }
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += 0.16;
+        p.life -= p.decay;
+        if (p.life <= 0) particles.splice(i, 1);
+      }
+      if (shake > 0) shake *= 0.85;
+
       if (!running || !engine) return;
 
       Engine.update(engine, 1000 / 60);
@@ -471,20 +569,35 @@
         }
       }
 
-      const targetCamY = Math.min(0, getTowerTopY() - 460);
+      const targetCamY = Math.min(0, getTowerTopY() - 450);
       cameraY += (targetCamY - cameraY) * 0.07;
 
       updateHud();
     }
 
     function drawBody(body, isGhost = false) {
-      const meta = body.gameMeta || { color: "#cbd5e1" };
+      const meta = body.gameMeta || { color: "#cbd5e1", dark: "#64748b", powerId: "normal", blinkOffset: 0, settledAt: 0 };
       const parts = body.parts.length > 1 ? body.parts.slice(1) : [body];
 
       ctx.save();
       if (isGhost) {
-        ctx.globalAlpha = 0.26;
-        ctx.setLineDash([7, 5]);
+        const pulse = 0.22 + Math.sin(tick * 0.12) * 0.07;
+        ctx.globalAlpha = pulse;
+        ctx.setLineDash([8, 6]);
+      } else {
+        // Kontakt-skugga
+        ctx.save();
+        ctx.translate(0, 8);
+        ctx.fillStyle = "rgba(5, 9, 18, 0.28)";
+        for (const part of parts) {
+          ctx.beginPath();
+          const verts = part.vertices;
+          ctx.moveTo(verts[0].x, verts[0].y);
+          for (let i = 1; i < verts.length; i++) ctx.lineTo(verts[i].x, verts[i].y);
+          ctx.closePath();
+          ctx.fill();
+        }
+        ctx.restore();
       }
 
       for (const part of parts) {
@@ -494,21 +607,68 @@
         for (let i = 1; i < verts.length; i++) ctx.lineTo(verts[i].x, verts[i].y);
         ctx.closePath();
 
-        ctx.fillStyle = isGhost ? "#ffffff" : meta.color;
-        ctx.fill();
-        ctx.lineWidth = isGhost ? 2 : 2.5;
-        ctx.strokeStyle = isGhost ? "#ffd166" : "rgba(12, 18, 30, 0.55)";
-        ctx.stroke();
+        if (isGhost) {
+          ctx.fillStyle = "rgba(255, 255, 255, 0.35)";
+          ctx.fill();
+          ctx.lineWidth = 2.5;
+          ctx.strokeStyle = "#ffd166";
+          ctx.stroke();
+        } else {
+          const g = ctx.createLinearGradient(0, part.bounds.min.y, 0, part.bounds.max.y);
+          g.addColorStop(0, meta.color);
+          g.addColorStop(1, meta.dark || meta.color);
+          ctx.fillStyle = g;
+          ctx.fill();
+          ctx.lineWidth = 3;
+          ctx.strokeStyle = meta.powerId === "glue" ? "#ffe4f2" : "rgba(10, 15, 28, 0.72)";
+          ctx.stroke();
+        }
       }
 
       if (!isGhost) {
         ctx.translate(body.position.x, body.position.y);
         ctx.rotate(body.angle);
-        ctx.fillStyle = "#111827";
-        ctx.beginPath();
-        ctx.arc(-8, -3, 3.2, 0, Math.PI * 2);
-        ctx.arc(8, -3, 3.2, 0, Math.PI * 2);
+
+        // Toppglans
+        ctx.fillStyle = "rgba(255,255,255,0.22)";
+        drawRoundRect(ctx, -28, -18, 56, 7, 4);
         ctx.fill();
+
+        // Ansikte
+        const blinkCycle = (tick + meta.blinkOffset) % 210;
+        const isBlinking = blinkCycle > 202;
+        const isHappy = tick - meta.settledAt < 28;
+
+        ctx.fillStyle = "#0f172a";
+        if (isBlinking) {
+          ctx.lineWidth = 2.4;
+          ctx.strokeStyle = "#0f172a";
+          ctx.beginPath();
+          ctx.moveTo(-14, -3); ctx.lineTo(-4, -3);
+          ctx.moveTo(4, -3); ctx.lineTo(14, -3);
+          ctx.stroke();
+        } else {
+          ctx.beginPath();
+          ctx.arc(-9, -3, 4.2, 0, Math.PI * 2);
+          ctx.arc(9, -3, 4.2, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = "#ffffff";
+          ctx.beginPath();
+          ctx.arc(-10.5, -4.5, 1.5, 0, Math.PI * 2);
+          ctx.arc(7.5, -4.5, 1.5, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        ctx.strokeStyle = "#0f172a";
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        if (isHappy) {
+          ctx.arc(0, 3, 6, 0.15 * Math.PI, 0.85 * Math.PI);
+        } else {
+          ctx.moveTo(-4, 6);
+          ctx.lineTo(4, 6);
+        }
+        ctx.stroke();
       }
       ctx.restore();
     }
@@ -517,30 +677,75 @@
       const viewW = window.innerWidth;
       const viewH = window.innerHeight;
 
-      const altitudeRatio = Math.min(1, Math.max(0, -cameraY / 900));
+      const altitudeRatio = Math.min(1, Math.max(0, -cameraY / 1100));
       const grad = ctx.createLinearGradient(0, 0, 0, viewH);
-      grad.addColorStop(0, altitudeRatio > 0.55 ? "#090d1a" : "#1d3557");
-      grad.addColorStop(1, altitudeRatio > 0.55 ? "#1b2845" : "#457b9d");
+      grad.addColorStop(0, altitudeRatio > 0.5 ? "#070b16" : "#122642");
+      grad.addColorStop(0.55, altitudeRatio > 0.5 ? "#162647" : "#25527a");
+      grad.addColorStop(1, altitudeRatio > 0.5 ? "#293c63" : "#4984a8");
       ctx.fillStyle = grad;
       ctx.fillRect(0, 0, viewW, viewH);
 
+      // Stjärnor som tonar fram på höjd
+      const starAlpha = Math.min(0.85, Math.max(0.08, (altitudeRatio - 0.15) * 1.2));
+      for (const s of stars) {
+        const tw = 0.6 + 0.4 * Math.sin(tick * 0.04 + s.twinkle);
+        ctx.fillStyle = `rgba(255, 250, 230, ${starAlpha * tw})`;
+        ctx.beginPath();
+        ctx.arc((s.x / 1000) * viewW, (s.y / 620) * viewH * 0.72, s.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
       if (!platform) return;
 
-      const scale = Math.min(viewW / WORLD_WIDTH, viewH / 980);
-      const offsetX = (viewW - WORLD_WIDTH * scale) / 2;
-      const offsetY = -cameraY * scale;
+      const scale = Math.min(viewW / (WORLD_WIDTH * 0.78), viewH / 960);
+      const shakeX = (Math.random() - 0.5) * shake;
+      const shakeY = (Math.random() - 0.5) * shake;
+      const offsetX = (viewW - WORLD_WIDTH * scale) / 2 + shakeX;
+      const offsetY = -cameraY * scale + shakeY;
 
       ctx.save();
       ctx.translate(offsetX, offsetY);
       ctx.scale(scale, scale);
 
-      drawRoundRect(ctx, platform.bounds.min.x, platform.bounds.min.y, PLATFORM_W, PLATFORM_H, 10);
-      ctx.fillStyle = "#334155";
+      // Moln i bakgrunden
+      for (const c of clouds) {
+        ctx.fillStyle = `rgba(255, 255, 255, ${c.alpha * (1 - altitudeRatio * 0.7)})`;
+        drawRoundRect(ctx, c.x, c.y + cameraY * 0.35, c.w, 34, 17);
+        ctx.fill();
+      }
+
+      // Höjdlinjer i tornet
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.12)";
+      ctx.setLineDash([6, 10]);
+      ctx.font = "700 14px system-ui, sans-serif";
+      ctx.fillStyle = "rgba(255, 255, 255, 0.38)";
+      for (let m = 5; m <= 40; m += 5) {
+        const y = PLATFORM_Y - PLATFORM_H / 2 - m * 42;
+        ctx.beginPath();
+        ctx.moveTo(WORLD_WIDTH / 2 - 260, y);
+        ctx.lineTo(WORLD_WIDTH / 2 + 260, y);
+        ctx.stroke();
+        ctx.fillText(`${m} m`, WORLD_WIDTH / 2 + 270, y + 5);
+      }
+      ctx.setLineDash([]);
+
+      // Plattform (pelare + platta)
+      const pGrad = ctx.createLinearGradient(0, PLATFORM_Y - 25, 0, PLATFORM_Y + 260);
+      pGrad.addColorStop(0, "#475569");
+      pGrad.addColorStop(0.2, "#1e293b");
+      pGrad.addColorStop(1, "#090d16");
+      ctx.fillStyle = pGrad;
+      drawRoundRect(ctx, platform.bounds.min.x + 42, PLATFORM_Y + 12, PLATFORM_W - 84, 340, 14);
+      ctx.fill();
+
+      drawRoundRect(ctx, platform.bounds.min.x, platform.bounds.min.y, PLATFORM_W, PLATFORM_H, 12);
+      ctx.fillStyle = "#64748b";
       ctx.fill();
       ctx.lineWidth = 3;
-      ctx.strokeStyle = "#94a3b8";
+      ctx.strokeStyle = "#cbd5e1";
       ctx.stroke();
 
+      // Ghost-indikator
       if (activePiece && !activePiece.locked) {
         const ghostY = computeGhostY();
         if (ghostY !== null) {
@@ -558,6 +763,16 @@
       }
 
       for (const b of placedPieces) drawBody(b, false);
+
+      // Partiklar
+      for (const p of particles) {
+        ctx.globalAlpha = Math.max(0, p.life);
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size * p.life, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
 
       ctx.restore();
     }
