@@ -6,20 +6,19 @@
   <title>Pontiak</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <!-- Font options to swap: DynaPuff, Bubblegum Sans, Mali, Silkscreen, Quicksand -->
-  <link href="https://fonts.googleapis.com/css2?family=DynaPuff:wght@600;700&family=Quicksand:wght@600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=DynaPuff:wght@600;700&family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
   <script src="https://cdnjs.cloudflare.com/ajax/libs/matter-js/0.20.0/matter.min.js"></script>
   <style>
     :root {
       --glass: rgba(18, 16, 38, 0.78);
       --border: rgba(255, 255, 255, 0.2);
       --ink: #fffdf9;
-      --ink-dark: #251942;
+      --ink-dark: #261a36;
       --muted: rgba(236, 233, 255, 0.8);
       --gold: #ffd166;
       --teal: #5eead4;
-      --font-display: "DynaPuff", "Quicksand", cursive, sans-serif;
-      --font-ui: "Quicksand", system-ui, -apple-system, sans-serif;
+      --font-display: "DynaPuff", "Fredoka", cursive, sans-serif;
+      --font-ui: "Fredoka", system-ui, -apple-system, sans-serif;
     }
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
     html, body {
@@ -88,86 +87,90 @@
 
     /* Menu Overlay */
     .overlay {
-      position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;
+      position: fixed; inset: 0; display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
       z-index: 20; padding: 14px; overflow: hidden;
     }
     .overlay.hidden { display: none; }
     #menuBgCanvas {
       position: absolute; inset: 0; width: 100%; height: 100%;
       pointer-events: none; z-index: 0;
+      image-rendering: pixelated;
     }
     .card {
       position: relative; z-index: 1;
-      width: min(440px, 100%); max-height: 90vh; overflow-y: auto;
-      background: rgba(255, 252, 245, 0.94);
-      border: 3px solid var(--ink-dark);
-      border-radius: 26px; padding: 18px 18px 16px; text-align: center;
+      width: min(390px, 100%); max-height: 86vh; overflow-y: auto;
+      background: #fffaf0;
+      border: 2.5px solid var(--ink-dark);
+      border-radius: 22px; padding: 18px 20px 18px; text-align: center;
       color: var(--ink-dark);
-      box-shadow: 0 9px 0 var(--ink-dark), 0 22px 48px rgba(15, 26, 20, 0.38);
-    }
-    .card::before {
-      content: ""; position: absolute; top: 0; left: 0; right: 0; height: 8px;
-      background: linear-gradient(90deg, #ff7eb3, #ffb347, #ffe66d, #4ade80, #60a5fa, #c084fc);
+      box-shadow: 0 14px 36px rgba(15, 23, 18, 0.28);
     }
     .eyebrow {
-      font-family: var(--font-display);
+      font-family: var(--font-ui);
       font-size: 11px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase;
-      color: #e11d48; margin-top: 2px;
+      color: #e0534a; margin-bottom: 2px;
     }
     .fun-title {
       margin: 0 0 4px;
       font-family: var(--font-display);
-      font-weight: 700; font-size: clamp(30px, 5vw, 40px);
-      line-height: 1.06;
+      font-weight: 700; font-size: clamp(32px, 5vw, 40px);
+      line-height: 1.08;
       display: flex; justify-content: center; flex-wrap: wrap; gap: 1px;
     }
     .fun-title span {
       display: inline-block;
-      -webkit-text-stroke: 1.3px var(--ink-dark);
-      text-shadow: 0 2.5px 0 var(--ink-dark);
-      transform: rotate(var(--tilt, 0deg));
+      -webkit-text-stroke: 1.4px var(--ink-dark);
+      text-shadow: 0 2.5px 0 rgba(38, 26, 54, 0.25);
     }
-    .fun-title .c1 { color: #38bdf8; --tilt: -2.5deg; }
-    .fun-title .c2 { color: #f472b6; --tilt: 2deg; }
-    .fun-title .c3 { color: #22c55e; --tilt: -2deg; }
-    .fun-title .c4 { color: #facc15; --tilt: 2.5deg; }
-    .fun-title .c5 { color: #c084fc; --tilt: -2deg; }
-    .fun-title .c6 { color: #fb7185; --tilt: 2deg; }
-    .card p { margin: 0 0 10px; color: #4c3d6e; font-size: 12px; font-weight: 700; }
+    .fun-title .c1 { color: #60a5fa; }
+    .fun-title .c2 { color: #f472b6; }
+    .fun-title .c3 { color: #4ade80; }
+    .fun-title .c4 { color: #fde047; }
+    .fun-title .c5 { color: #c084fc; }
+    .fun-title .c6 { color: #fb923c; }
+    .card p { margin: 0 0 12px; color: #4a3f5c; font-size: 12px; font-weight: 600; }
 
     .tabs {
-      display: grid; grid-template-columns: 1fr 1fr; gap: 5px;
-      background: rgba(37, 25, 66, 0.07); padding: 3px; border-radius: 12px; margin-bottom: 10px;
-      border: 2px solid var(--ink-dark);
+      display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
+      margin-bottom: 10px;
     }
     .tab-btn {
-      appearance: none; border: 2px solid transparent; background: transparent; color: #4c3d6e;
-      border-radius: 9px; padding: 5px; font-family: var(--font-ui); font-size: 12px; font-weight: 700; cursor: pointer;
+      appearance: none; border: 1.5px solid #dfd3bd; background: #fffcf5; color: #4a3f5c;
+      border-radius: 10px; padding: 7px 8px; font-family: var(--font-ui); font-size: 12.5px; font-weight: 700; cursor: pointer;
     }
     .tab-btn.active {
-      background: linear-gradient(90deg, #fde047, #fdba74);
-      color: var(--ink-dark); border-color: var(--ink-dark);
+      background: linear-gradient(90deg, #ffedd5, #fed7aa);
+      color: var(--ink-dark); border-color: #d6a97a;
     }
 
     .pill-group {
-      display: flex; gap: 6px; margin-bottom: 8px; flex-wrap: wrap;
+      display: flex; gap: 8px; margin-bottom: 9px; flex-wrap: wrap;
     }
     .pill-btn {
-      flex: 1 1 0; min-width: 82px;
-      appearance: none; border: 2px solid var(--ink-dark); background: #fff;
-      color: var(--ink-dark); border-radius: 12px; padding: 7px 6px; cursor: pointer;
-      box-shadow: 0 3px 0 var(--ink-dark); font-family: var(--font-ui);
-      font-size: 12px; font-weight: 700;
+      flex: 1 1 0; min-width: 78px;
+      appearance: none; border: 1.5px solid #dfd3bd; background: #ffffff;
+      color: var(--ink-dark); border-radius: 10px; padding: 8px 6px; cursor: pointer;
+      font-family: var(--font-ui); font-size: 12.5px; font-weight: 600;
+      transition: background 120ms ease, border-color 120ms ease;
     }
-    .pill-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--ink-dark); }
+    .pill-btn:hover { border-color: #bfa988; }
     .pill-btn.active {
-      background: linear-gradient(120deg, #bbf7d0 0%, #fef08a 55%, #fbcfe8 100%);
+      background: #9ce6c7;
+      border-color: #5ca98b;
+      color: #19382c;
+      font-weight: 700;
+    }
+    .pill-btn[data-diff].active {
+      background: #fef08a;
+      border-color: #d4b946;
+      color: #362c0b;
     }
 
     .tree-wrap {
       position: relative; width: 100%; height: 220px;
       background: radial-gradient(circle at 50% 72%, rgba(94, 234, 212, 0.22), rgba(24, 18, 52, 0.94));
-      border: 2.5px solid var(--ink-dark); border-radius: 14px; overflow: hidden; margin-bottom: 8px;
+      border: 2px solid var(--ink-dark); border-radius: 14px; overflow: hidden; margin-bottom: 8px;
     }
     .tree-svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
     .tree-node {
@@ -186,12 +189,12 @@
     .node-info {
       display: flex; justify-content: space-between; align-items: center; gap: 10px;
       text-align: left; padding: 8px 11px; border-radius: 12px;
-      background: #fff; border: 2px solid var(--ink-dark); margin-bottom: 8px; min-height: 48px;
+      background: #fff; border: 1.5px solid #dfd3bd; margin-bottom: 8px; min-height: 48px;
     }
-    .node-info strong { display: block; font-size: 12px; color: #e11d48; }
-    .node-info span { display: block; font-size: 11px; color: #4c3d6e; font-weight: 600; }
+    .node-info strong { display: block; font-size: 12px; color: #e0534a; }
+    .node-info span { display: block; font-size: 11px; color: #4a3f5c; font-weight: 600; }
     .buy-btn {
-      appearance: none; border: 2px solid var(--ink-dark); background: #fde047; color: var(--ink-dark);
+      appearance: none; border: 1.5px solid var(--ink-dark); background: #fde047; color: var(--ink-dark);
       border-radius: 9px; padding: 6px 11px; font-size: 11px; font-weight: 700; cursor: pointer;
     }
     .buy-btn:disabled { opacity: 0.45; cursor: default; background: #e5e7eb; }
@@ -199,7 +202,7 @@
     .boon-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; text-align: left; margin-top: 8px; }
     .boon-card {
       appearance: none; border: 2px solid var(--ink-dark); background: #fff; color: var(--ink-dark);
-      border-radius: 14px; padding: 11px; text-align: left; cursor: pointer; box-shadow: 0 4px 0 var(--ink-dark);
+      border-radius: 14px; padding: 11px; text-align: left; cursor: pointer;
       font-family: var(--font-ui);
     }
     .boon-card.power { background: #fff1f2; }
@@ -208,32 +211,42 @@
     .boon-card.power .boon-tag { background: #fda4af; }
     .boon-card.safety .boon-tag { background: #6ee7b7; }
     .boon-card strong { display: block; font-size: 13px; margin-bottom: 2px; }
-    .boon-card span { font-size: 11px; color: #4c3d6e; display: block; font-weight: 600; }
+    .boon-card span { font-size: 11px; color: #4a3f5c; display: block; font-weight: 600; }
 
     .btn {
-      appearance: none; border: 2.5px solid var(--ink-dark); border-radius: 15px; padding: 10px 18px;
-      font-family: var(--font-display); font-weight: 700;
-      font-size: 18px; cursor: pointer; margin-top: 6px;
-      background: linear-gradient(90deg, #ff7eb3, #ffb347, #ffe66d, #4ade80, #60a5fa);
-      color: var(--ink-dark); width: 100%; box-shadow: 0 5px 0 var(--ink-dark);
+      appearance: none; border: 2px solid var(--ink-dark); border-radius: 12px; padding: 10px 18px;
+      font-family: var(--font-ui); font-weight: 700;
+      font-size: 16px; cursor: pointer; margin-top: 4px;
+      background: linear-gradient(90deg, #ff9900, #ff6a5b);
+      color: var(--ink-dark); width: 100%;
+      box-shadow: 0 3px 0 var(--ink-dark);
     }
-    .btn:active { transform: translateY(2px); box-shadow: 0 3px 0 var(--ink-dark); }
+    .btn:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--ink-dark); }
     .btn.secondary {
-      font-family: var(--font-ui); font-size: 13px; font-weight: 700;
-      background: #fff; color: var(--ink-dark); box-shadow: 0 3px 0 var(--ink-dark);
+      font-size: 13px; background: #fff; color: var(--ink-dark); box-shadow: 0 2px 0 var(--ink-dark);
     }
 
     .binds { text-align: left; display: flex; flex-direction: column; gap: 5px; margin: 10px 0 12px; }
     .bind-row {
       display: flex; justify-content: space-between; align-items: center;
-      padding: 5px 10px; border-radius: 9px; background: #fff; border: 2px solid var(--ink-dark); font-size: 12px; color: var(--ink-dark); font-weight: 700;
+      padding: 5px 10px; border-radius: 9px; background: #fff; border: 1.5px solid #dfd3bd; font-size: 12px; color: var(--ink-dark); font-weight: 700;
     }
     .bind-btn {
-      appearance: none; border: 2px solid var(--ink-dark); background: #fde047; color: var(--ink-dark);
+      appearance: none; border: 1.5px solid var(--ink-dark); background: #fde047; color: var(--ink-dark);
       border-radius: 7px; padding: 3px 9px; font-size: 11px; font-weight: 700; min-width: 84px; cursor: pointer;
     }
     .bind-btn.listening { background: #93c5fd; }
-    .muted-note { font-size: 10.5px; color: #5b4b7a; margin-top: 8px; font-weight: 700; }
+
+    .muted-note {
+      position: relative; z-index: 1;
+      margin-top: 12px;
+      background: rgba(18, 24, 22, 0.72);
+      color: #f8fafc;
+      border-radius: 999px;
+      padding: 5px 14px;
+      font-size: 11px; font-weight: 600;
+      backdrop-filter: blur(4px);
+    }
     .hidden { display: none !important; }
   </style>
 </head>
@@ -276,7 +289,7 @@
     <div class="card">
       <div class="eyebrow">Pontiak</div>
       <h1 class="fun-title" id="ovTitle"></h1>
-      <p id="ovText">Rainbow blocks = <strong>+10 pts</strong> · Bugs carry heavy pieces</p>
+      <p id="ovText">Rainbow blocks = +10 pts · Bugs carry heavy pieces</p>
 
       <div class="tabs">
         <button class="tab-btn active" data-tab="run" type="button">Play</button>
@@ -317,9 +330,8 @@
         </div>
         <button class="btn secondary" id="btnShopBack">Back</button>
       </div>
-
-      <div class="muted-note">Arrows: Move · A/D: Push · Up: Rotate · Space: Slam · Esc: Pause</div>
     </div>
+    <div class="muted-note">←/→ Move · A/D Push · ↑ Rotate · Space Slam · Esc Pause</div>
   </div>
 
   <div class="overlay hidden" id="boonOverlay">
@@ -414,6 +426,9 @@
     setRainbowTitle(document.getElementById("pauseTitle"), "Controls");
 
     const HEART_SVG = '<svg viewBox="0 0 24 24"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>';
+
+    const menuBgImg = new Image();
+    menuBgImg.src = "./assets/grassland_menu.jpg";
 
     let gameMode = "bigHeight";
     let currentMap = "fjord";
@@ -620,13 +635,13 @@
     const BUG_TYPES = ["bee", "ladybug", "beetle"];
     const stars = Array.from({ length: 85 }, (_, i) => ({ x: (i * 191) % 1000, y: (i * 83) % 520, r: 0.8 + (i % 3) * 0.55 }));
 
-    const menuClouds = Array.from({ length: 6 }, (_, i) => ({
-      x: i * 260, y: 70 + (i % 3) * 65, r: 32 + (i % 3) * 12, speed: 0.22 + (i % 3) * 0.08
-    }));
-    const menuBugs = Array.from({ length: 5 }, (_, i) => ({
-      type: BUG_TYPES[i % BUG_TYPES.length],
-      x: i * 310, y: 140 + (i % 3) * 75, speed: 0.85 + (i % 3) * 0.3, phase: i * 1.4
-    }));
+    const menuBugs = [
+      { type: "bee",     x: 0.22, y: 0.22, amp: 12, speed: 0.014, phase: 0.0 },
+      { type: "ladybug", x: 0.28, y: 0.38, amp: 10, speed: 0.012, phase: 1.7 },
+      { type: "bee",     x: 0.74, y: 0.14, amp: 11, speed: 0.015, phase: 2.8 },
+      { type: "bee",     x: 0.85, y: 0.25, amp: 13, speed: 0.013, phase: 4.1 },
+      { type: "ladybug", x: 0.78, y: 0.40, amp: 9,  speed: 0.011, phase: 5.2 }
+    ];
 
     let engine, world, platform, bumpers = [];
     let placedPieces = [], particles = [], pushRings = [], floatingTexts = [], fleeingBugs = [];
@@ -660,6 +675,7 @@
       menuBgCanvas.width = Math.floor(window.innerWidth * dpr);
       menuBgCanvas.height = Math.floor(window.innerHeight * dpr);
       menuBgCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      menuBgCtx.imageSmoothingEnabled = false;
     }
     window.addEventListener("resize", resize); resize();
 
@@ -1157,119 +1173,52 @@
       targetCtx.scale(facing, 1);
 
       targetCtx.save();
-      targetCtx.fillStyle = "rgba(255,255,255,0.88)";
-      targetCtx.strokeStyle = "#251942";
+      targetCtx.fillStyle = "rgba(255,255,255,0.9)";
+      targetCtx.strokeStyle = "#261a36";
       targetCtx.lineWidth = 1.8;
-      targetCtx.beginPath(); targetCtx.ellipse(-7, -11, 12, 7, -0.5 + flap, 0, Math.PI * 2); targetCtx.fill(); targetCtx.stroke();
-      targetCtx.beginPath(); targetCtx.ellipse(7, -11, 12, 7, 0.5 - flap, 0, Math.PI * 2); targetCtx.fill(); targetCtx.stroke();
+      targetCtx.beginPath(); targetCtx.ellipse(-7, -11, 11, 6.5, -0.5 + flap, 0, Math.PI * 2); targetCtx.fill(); targetCtx.stroke();
+      targetCtx.beginPath(); targetCtx.ellipse(7, -11, 11, 6.5, 0.5 - flap, 0, Math.PI * 2); targetCtx.fill(); targetCtx.stroke();
       targetCtx.restore();
 
       targetCtx.beginPath();
-      targetCtx.ellipse(0, 0, 17, 11, 0, 0, Math.PI * 2);
-      targetCtx.fillStyle = type === "bee" ? "#fde047" : (type === "ladybug" ? "#fb7185" : "#7dd3fc");
+      targetCtx.ellipse(0, 0, 16, 10.5, 0, 0, Math.PI * 2);
+      targetCtx.fillStyle = type === "bee" ? "#facc15" : (type === "ladybug" ? "#ef4444" : "#7dd3fc");
       targetCtx.fill();
       targetCtx.lineWidth = 2.4;
-      targetCtx.strokeStyle = "#251942";
+      targetCtx.strokeStyle = "#261a36";
       targetCtx.stroke();
 
-      targetCtx.fillStyle = "#251942";
-      if (type === "bee") { targetCtx.fillRect(-7, -9, 4, 18); targetCtx.fillRect(1, -10, 4, 20); }
-      else if (type === "ladybug") { targetCtx.beginPath(); targetCtx.arc(-6, -2, 2.8, 0, Math.PI * 2); targetCtx.arc(2, 3, 2.6, 0, Math.PI * 2); targetCtx.fill(); }
-      else { targetCtx.fillRect(-10, -2, 16, 3); }
+      targetCtx.fillStyle = "#261a36";
+      if (type === "bee") { targetCtx.fillRect(-7, -8.5, 4, 17); targetCtx.fillRect(1, -9.5, 4, 19); }
+      else if (type === "ladybug") { targetCtx.beginPath(); targetCtx.arc(-5, -2, 2.6, 0, Math.PI * 2); targetCtx.arc(2.5, 3, 2.4, 0, Math.PI * 2); targetCtx.fill(); }
+      else { targetCtx.fillRect(-9, -2, 15, 3); }
 
       targetCtx.fillStyle = "#fff";
-      targetCtx.beginPath(); targetCtx.arc(10, -2, 3.8, 0, Math.PI * 2); targetCtx.fill();
-      targetCtx.fillStyle = "#251942";
-      targetCtx.beginPath(); targetCtx.arc(11.2, -2, 1.8, 0, Math.PI * 2); targetCtx.fill();
+      targetCtx.beginPath(); targetCtx.arc(9.5, -2, 3.6, 0, Math.PI * 2); targetCtx.fill();
+      targetCtx.fillStyle = "#261a36";
+      targetCtx.beginPath(); targetCtx.arc(10.6, -2, 1.7, 0, Math.PI * 2); targetCtx.fill();
       targetCtx.restore();
     }
 
     function drawMenuBackdrop(vw, vh) {
-      // Sunlit sky
-      const sky = menuBgCtx.createLinearGradient(0, 0, 0, vh);
-      sky.addColorStop(0, "#bae6fd");
-      sky.addColorStop(0.55, "#fef9c3");
-      sky.addColorStop(1, "#bbf7d0");
-      menuBgCtx.fillStyle = sky;
-      menuBgCtx.fillRect(0, 0, vw, vh);
-
-      // Sun
-      menuBgCtx.fillStyle = "rgba(254, 240, 138, 0.9)";
-      menuBgCtx.beginPath(); menuBgCtx.arc(vw * 0.82, vh * 0.18, 48, 0, Math.PI * 2); menuBgCtx.fill();
-
-      // Drifting clouds
-      for (const c of menuClouds) {
-        c.x += c.speed;
-        if (c.x > vw + 140) c.x = -140;
-        menuBgCtx.fillStyle = "rgba(255, 255, 255, 0.82)";
-        menuBgCtx.beginPath();
-        menuBgCtx.arc(c.x, c.y, c.r, 0, Math.PI * 2);
-        menuBgCtx.arc(c.x + c.r * 0.72, c.y + 4, c.r * 0.74, 0, Math.PI * 2);
-        menuBgCtx.arc(c.x - c.r * 0.72, c.y + 5, c.r * 0.68, 0, Math.PI * 2);
-        menuBgCtx.fill();
+      if (menuBgImg.complete && menuBgImg.naturalWidth > 0) {
+        const scale = Math.max(vw / menuBgImg.naturalWidth, vh / menuBgImg.naturalHeight);
+        const dw = menuBgImg.naturalWidth * scale;
+        const dh = menuBgImg.naturalHeight * scale;
+        menuBgCtx.drawImage(menuBgImg, (vw - dw) * 0.5, (vh - dh) * 0.5, dw, dh);
+      } else {
+        const sky = menuBgCtx.createLinearGradient(0, 0, 0, vh);
+        sky.addColorStop(0, "#a7d8f5");
+        sky.addColorStop(0.6, "#f7e3d4");
+        sky.addColorStop(1, "#7cc47f");
+        menuBgCtx.fillStyle = sky;
+        menuBgCtx.fillRect(0, 0, vw, vh);
       }
 
-      // Distant mountains with snow caps
-      const peaks = [
-        [0.08, 0.44, 0.28], [0.27, 0.34, 0.52], [0.52, 0.42, 0.76], [0.78, 0.32, 0.98]
-      ];
-      for (const [px, py, pr] of peaks) {
-        const bx = vw * pr, ty = vh * py, hw = vw * 0.24;
-        menuBgCtx.fillStyle = "#64748b";
-        menuBgCtx.beginPath();
-        menuBgCtx.moveTo(bx - hw, vh * 0.78);
-        menuBgCtx.lineTo(bx, ty);
-        menuBgCtx.lineTo(bx + hw, vh * 0.78);
-        menuBgCtx.closePath();
-        menuBgCtx.fill();
-
-        menuBgCtx.fillStyle = "#f8fafc";
-        menuBgCtx.beginPath();
-        menuBgCtx.moveTo(bx - hw * 0.28, ty + (vh * 0.78 - ty) * 0.28);
-        menuBgCtx.lineTo(bx, ty);
-        menuBgCtx.lineTo(bx + hw * 0.28, ty + (vh * 0.78 - ty) * 0.28);
-        menuBgCtx.closePath();
-        menuBgCtx.fill();
-      }
-
-      // Rolling green hills
-      menuBgCtx.fillStyle = "#4ade80";
-      menuBgCtx.beginPath();
-      menuBgCtx.moveTo(0, vh);
-      menuBgCtx.quadraticCurveTo(vw * 0.25, vh * 0.64, vw * 0.55, vh * 0.76);
-      menuBgCtx.quadraticCurveTo(vw * 0.82, vh * 0.85, vw, vh * 0.7);
-      menuBgCtx.lineTo(vw, vh);
-      menuBgCtx.closePath();
-      menuBgCtx.fill();
-
-      menuBgCtx.fillStyle = "#22c55e";
-      menuBgCtx.beginPath();
-      menuBgCtx.moveTo(0, vh);
-      menuBgCtx.quadraticCurveTo(vw * 0.35, vh * 0.78, vw * 0.68, vh * 0.84);
-      menuBgCtx.quadraticCurveTo(vw * 0.88, vh * 0.88, vw, vh * 0.8);
-      menuBgCtx.lineTo(vw, vh);
-      menuBgCtx.closePath();
-      menuBgCtx.fill();
-
-      // Pine forest silhouettes
-      for (let x = -20; x < vw + 40; x += 34) {
-        const baseY = vh * 0.86 + Math.sin(x * 0.02) * 14;
-        const h = 36 + (Math.abs(Math.sin(x * 0.13)) * 22);
-        menuBgCtx.fillStyle = "#15803d";
-        menuBgCtx.beginPath();
-        menuBgCtx.moveTo(x - 16, baseY);
-        menuBgCtx.lineTo(x, baseY - h);
-        menuBgCtx.lineTo(x + 16, baseY);
-        menuBgCtx.closePath();
-        menuBgCtx.fill();
-      }
-
-      // Fluttering bugs
       for (const b of menuBugs) {
-        b.x += b.speed;
-        if (b.x > vw + 80) b.x = -80;
-        const by = b.y + Math.sin(tick * 0.05 + b.phase) * 16;
-        drawBug(menuBgCtx, b.type, b.x, by, 1, 0.92);
+        const bx = b.x * vw + Math.cos(tick * b.speed + b.phase) * 14;
+        const by = b.y * vh + Math.sin(tick * b.speed * 1.4 + b.phase) * b.amp;
+        drawBug(menuBgCtx, b.type, bx, by, Math.sin(tick * b.speed + b.phase) >= 0 ? 1 : -1, 0.96);
       }
     }
 
@@ -1394,7 +1343,7 @@
         for (const ft of floatingTexts) {
           ctx.save(); ctx.globalAlpha = Math.min(1, Math.max(0, ft.life));
           ctx.font = "700 21px var(--font-display)";
-          ctx.textAlign = "center"; ctx.lineWidth = 4; ctx.strokeStyle = "#251942";
+          ctx.textAlign = "center"; ctx.lineWidth = 4; ctx.strokeStyle = "#261a36";
           ctx.strokeText(ft.text, ft.x, ft.y); ctx.fillStyle = "#fde047"; ctx.fillText(ft.text, ft.x, ft.y);
           ctx.restore();
         }
