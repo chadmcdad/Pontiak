@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="sv">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
@@ -7,68 +7,1189 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/matter-js/0.20.0/matter.min.js"></script>
   <style>
     :root {
-      --bg-top: #1b2a4a;
-      --bg-bottom: #3e6b89;
-      --panel: rgba(13, 19, 34, 0.78);
-      --border: rgba(255, 255, 255, 0.16);
-      --text: #f7f9fc;
-      --accent: #ffd166;
+      --glass: rgba(8, 13, 24, 0.78);
+      --glass-strong: rgba(8, 13, 24, 0.96);
+      --border: rgba(248, 250, 252, 0.16);
+      --ink: #f8fafc;
+      --muted: rgba(203, 213, 225, 0.76);
+      --gold: #f5c451;
+      --teal: #4fd1c5;
+      --rose: #fb7185;
     }
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
     html, body {
-      margin: 0;
-      padding: 0;
-      width: 100%;
-      height: 100%;
-      overflow: hidden;
-      background: #121826;
-      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
-      color: var(--text);
-      touch-action: none;
+      margin: 0; padding: 0; width: 100%; height: 100%;
+      overflow: hidden; background: #060b14;
+      font-family: "Inter", system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      color: var(--ink);
     }
     canvas { display: block; width: 100%; height: 100%; }
 
     .hud {
-      position: fixed;
-      top: 12px;
-      left: 12px;
-      right: 12px;
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-start;
-      gap: 10px;
-      pointer-events: none;
-      z-index: 10;
+      position: fixed; top: 14px; left: 16px; right: 16px;
+      display: flex; justify-content: space-between; align-items: flex-start;
+      gap: 10px; pointer-events: none; z-index: 10;
     }
-    .hud-group { display: flex; gap: 8px; flex-wrap: wrap; }
-    .pill {
-      background: var(--panel);
-      border: 1px solid var(--border);
-      backdrop-filter: blur(8px);
-      border-radius: 14px;
-      padding: 8px 12px;
-      font-size: 13px;
-      line-height: 1.2;
-      box-shadow: 0 8px 24px rgba(0,0,0,0.25);
+    .stats {
+      display: flex; align-items: center; gap: 12px;
+      background: var(--glass); border: 1.5px solid var(--border);
+      backdrop-filter: blur(12px); border-radius: 14px;
+      padding: 8px 16px; flex-wrap: wrap;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
     }
-    .pill strong { display: block; font-size: 17px; color: var(--accent); }
+    .stat { display: flex; align-items: baseline; gap: 5px; font-size: 10px; letter-spacing: 0.09em; text-transform: uppercase; color: var(--muted); }
+    .stat strong { font-size: 14px; font-weight: 800; color: var(--ink); font-variant-numeric: tabular-nums; }
+    .stat.best strong { color: var(--gold); }
+    .stat.mode strong { color: var(--teal); text-transform: none; }
+    .stat.shards strong { color: #fde68a; }
+    .divider { width: 1px; height: 16px; background: var(--border); }
+
+    .right-hud { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; pointer-events: auto; }
+    .right-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+    .chip {
+      background: var(--glass); border: 1.5px solid var(--border);
+      backdrop-filter: blur(12px); border-radius: 12px;
+      padding: 7px 12px; font-size: 12px; font-weight: 700; color: var(--ink);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+    }
+    .event-chip { border-color: rgba(245, 196, 81, 0.55); color: var(--gold); }
+    .esc-hint { cursor: pointer; color: var(--muted); }
+    .esc-hint:hover { color: var(--ink); border-color: rgba(255,255,255,0.38); }
+
+    .boon-strip { display: flex; gap: 5px; flex-wrap: wrap; justify-content: flex-end; max-width: 360px; }
+    .boon-pill {
+      background: rgba(10, 17, 30, 0.85); border: 1px solid rgba(79, 209, 197, 0.4);
+      color: var(--teal); border-radius: 8px; padding: 3px 9px;
+      font-size: 10px; font-weight: 700;
+    }
+    .boon-pill.power { border-color: rgba(251, 113, 133, 0.5); color: #fda4af; }
+
+    .preview-box {
+      position: fixed; right: 16px; bottom: 16px;
+      background: var(--glass); border: 1.5px solid var(--border);
+      backdrop-filter: blur(12px); border-radius: 16px;
+      padding: 10px 14px; display: flex; flex-direction: column;
+      align-items: center; gap: 3px; z-index: 10; pointer-events: none;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
+    }
+    .preview-label { font-size: 10px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); font-weight: 800; }
+    .preview-qual { font-size: 11px; font-weight: 800; letter-spacing: 0.03em; }
+    #nextCanvas { width: 96px; height: 58px; display: block; }
 
     .overlay {
-      position: fixed;
-      inset: 0;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      background: rgba(9, 13, 24, 0.68);
-      backdrop-filter: blur(6px);
-      z-index: 20;
-      padding: 20px;
+      position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;
+      background: rgba(4, 8, 15, 0.74); backdrop-filter: blur(10px);
+      z-index: 20; padding: 16px;
     }
     .overlay.hidden { display: none; }
     .card {
-      width: min(440px, 100%);
-      background: #141c2e;
-      border: 1px solid var(--border);
-      border-radius: 22px;
-      padding: 24px;
-      text-
+      width: min(600px, 100%); max-height: 92vh; overflow-y: auto;
+      background: var(--glass-strong); border: 1.5px solid var(--border);
+      border-radius: 22px; padding: 24px; text-align: center;
+      box-shadow: 0 28px 80px rgba(0, 0, 0, 0.7);
+    }
+    .eyebrow { font-size: 11px; letter-spacing: 0.2em; text-transform: uppercase; color: var(--gold); font-weight: 800; margin-bottom: 6px; }
+    .card h1 { margin: 0 0 8px; font-size: 28px; letter-spacing: -0.02em; }
+    .card p { margin: 0 0 14px; color: var(--muted); font-size: 13px; line-height: 1.55; }
+
+    .tabs {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 6px;
+      background: rgba(255,255,255,0.05); padding: 4px; border-radius: 12px; margin-bottom: 14px;
+    }
+    .tab-btn {
+      appearance: none; border: 0; background: transparent; color: var(--muted);
+      border-radius: 9px; padding: 8px; font-size: 12px; font-weight: 700; cursor: pointer;
+    }
+    .tab-btn.active { background: rgba(245, 196, 81, 0.2); color: var(--gold); }
+
+    .selector-label {
+      text-align: left; font-size: 10px; font-weight: 800; letter-spacing: 0.14em;
+      text-transform: uppercase; color: var(--muted); margin: 10px 0 6px;
+    }
+    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
+    .row-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
+    .pick-btn {
+      appearance: none; border: 1.5px solid var(--border); background: rgba(255,255,255,0.04);
+      color: var(--ink); border-radius: 12px; padding: 10px 8px; cursor: pointer;
+    }
+    .pick-btn strong { display: block; font-size: 12px; margin-bottom: 2px; }
+    .pick-btn span { display: block; font-size: 10px; color: var(--muted); }
+    .pick-btn.active { border-color: var(--gold); background: rgba(245, 196, 81, 0.16); }
+
+    .tree-wrap {
+      position: relative; width: 100%; height: 268px;
+      background: radial-gradient(circle at 50% 72%, rgba(45, 212, 191, 0.12), rgba(5, 9, 18, 0.94));
+      border: 1.5px solid var(--border); border-radius: 16px; overflow: hidden; margin-bottom: 10px;
+    }
+    .tree-svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+    .tree-node {
+      position: absolute; transform: translate(-50%, -50%);
+      width: 34px; height: 34px; border-radius: 50%;
+      border: 2px solid rgba(255,255,255,0.25); background: #0f172a; color: var(--muted);
+      cursor: pointer; display: flex; align-items: center; justify-content: center;
+    }
+    .tree-node svg { width: 16px; height: 16px; stroke: currentColor; fill: none; stroke-width: 2; }
+    .tree-node.keystone { width: 42px; height: 42px; border-radius: 10px; transform: translate(-50%, -50%) rotate(45deg); }
+    .tree-node.keystone > svg { transform: rotate(-45deg); }
+    .tree-node.unlocked { border-color: var(--gold); color: #090d16; background: var(--gold); }
+    .tree-node.available { border-color: var(--teal); color: var(--teal); }
+    .tree-node.selected { outline: 2px solid #fff; outline-offset: 2px; }
+
+    .node-info {
+      display: flex; justify-content: space-between; align-items: center; gap: 10px;
+      text-align: left; padding: 10px 12px; border-radius: 12px;
+      background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.09);
+      margin-bottom: 12px; min-height: 56px;
+    }
+    .node-info strong { display: block; font-size: 13px; color: var(--gold); }
+    .node-info span { display: block; font-size: 11px; color: var(--muted); }
+    .buy-btn {
+      appearance: none; border: 1px solid rgba(245, 196, 81, 0.55);
+      background: rgba(245, 196, 81, 0.16); color: var(--gold);
+      border-radius: 10px; padding: 7px 13px; font-size: 12px; font-weight: 700; cursor: pointer;
+    }
+    .buy-btn:disabled { opacity: 0.35; cursor: default; border-color: var(--border); color: var(--muted); background: transparent; }
+
+    .boon-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; text-align: left; margin-top: 10px; }
+    .boon-card {
+      appearance: none; border: 1.5px solid var(--border); background: rgba(255,255,255,0.05);
+      color: var(--ink); border-radius: 16px; padding: 14px; text-align: left; cursor: pointer;
+    }
+    .boon-card.power { border-color: rgba(251, 113, 133, 0.5); }
+    .boon-card.safety { border-color: rgba(79, 209, 197, 0.5); }
+    .boon-tag {
+      display: inline-block; font-size: 10px; font-weight: 800; letter-spacing: 0.12em;
+      text-transform: uppercase; margin-bottom: 5px; padding: 2px 8px; border-radius: 999px;
+    }
+    .boon-card.power .boon-tag { background: rgba(251, 113, 133, 0.2); color: #fda4af; }
+    .boon-card.safety .boon-tag { background: rgba(79, 209, 197, 0.18); color: var(--teal); }
+    .boon-card strong { display: block; font-size: 14px; margin-bottom: 3px; }
+    .boon-card span { font-size: 12px; color: var(--muted); display: block; }
+
+    .btn {
+      appearance: none; border: 0; border-radius: 14px; padding: 12px 20px;
+      font-size: 14px; font-weight: 800; cursor: pointer; background: var(--gold); color: #090d16; width: 100%;
+    }
+    .btn.secondary { background: rgba(255,255,255,0.08); color: var(--ink); border: 1px solid var(--border); margin-top: 8px; }
+
+    .binds { text-align: left; display: flex; flex-direction: column; gap: 6px; margin: 12px 0 14px; }
+    .bind-row {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 6px 10px; border-radius: 10px;
+      background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08); font-size: 12px;
+    }
+    .bind-btn {
+      appearance: none; border: 1px solid var(--border); background: rgba(15,23,42,0.9);
+      color: var(--gold); border-radius: 8px; padding: 4px 10px; font-size: 11px; font-weight: 700; min-width: 90px; cursor: pointer;
+    }
+    .bind-btn.listening { border-color: var(--teal); color: var(--teal); }
+    .muted-note { font-size: 11px; color: var(--muted); margin-top: 10px; }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <div class="hud">
+    <div class="stats">
+      <div class="stat mode">Mode<strong id="hudMode">Big Height!</strong></div>
+      <div class="divider"></div>
+      <div class="stat"><span id="hudPrimaryLabel">Height</span><strong id="hudHeight">0.0 m</strong></div>
+      <div class="divider"></div>
+      <div class="stat">Pieces<strong id="hudCount">0</strong></div>
+      <div class="divider"></div>
+      <div class="stat best">Best<strong id="hudBest">0.0</strong></div>
+      <div class="divider"></div>
+      <div class="stat shards">Shards<strong id="hudShards">0</strong></div>
+    </div>
+    <div class="right-hud">
+      <div class="right-row">
+        <div class="chip event-chip hidden" id="hudEvent"></div>
+        <div class="chip" id="hudPower">Normal</div>
+        <button class="chip esc-hint" id="btnMenu" type="button">Esc</button>
+      </div>
+      <div class="boon-strip" id="boonStrip"></div>
+    </div>
+  </div>
+
+  <canvas id="game"></canvas>
+
+  <div class="preview-box">
+    <div class="preview-label">Next</div>
+    <canvas id="nextCanvas" width="192" height="116"></canvas>
+    <div class="preview-qual" id="nextQual">Common</div>
+  </div>
+
+  <div class="overlay" id="overlay">
+    <div class="card">
+      <div class="eyebrow">Pontiak</div>
+      <h1 id="ovTitle">Big Height!</h1>
+      <p id="ovText">Grid-true polyominoes, heavier Nordic ink shading, and separate progression for each mode.</p>
+
+      <div class="tabs">
+        <button class="tab-btn active" data-tab="run" type="button">Run Setup</button>
+        <button class="tab-btn" data-tab="shop" type="button"><span id="treeTabLabel">Height Tree</span> (<span id="shopShardCount">0</span>)</button>
+      </div>
+
+      <div id="tabRun">
+        <div class="selector-label">Game Mode</div>
+        <div class="row-2">
+          <button class="pick-btn active" data-gamemode="bigHeight"><strong>Big Height!</strong><span>Climb past checkpoints</span></button>
+          <button class="pick-btn" data-gamemode="merrier"><strong>The more the merrier!</strong><span>Fit max pieces under the line</span></button>
+        </div>
+
+        <div class="selector-label">Map &amp; Effect</div>
+        <div class="row-3">
+          <button class="pick-btn active" data-map="fjord"><strong>Nordic Fjord</strong><span>Crosswinds</span></button>
+          <button class="pick-btn" data-map="volcano"><strong>Volcanic Ridge</strong><span>Thermal Updrafts</span></button>
+          <button class="pick-btn" data-map="glacier"><strong>Frozen Glacier</strong><span>Icy Squalls</span></button>
+        </div>
+
+        <div class="selector-label">Difficulty</div>
+        <div class="row-3">
+          <button class="pick-btn" data-diff="easy"><strong>Easy</strong><span>0.5× Shards</span></button>
+          <button class="pick-btn active" data-diff="normal"><strong>Normal</strong><span>1.0× Shards</span></button>
+          <button class="pick-btn" data-diff="hard"><strong>Hard</strong><span>1.35× Shards</span></button>
+        </div>
+
+        <button class="btn" id="btnStart">Play</button>
+      </div>
+
+      <div id="tabShop" class="hidden">
+        <div class="tree-wrap" id="treeWrap">
+          <svg class="tree-svg" id="treeSvg" viewBox="0 0 100 100" preserveAspectRatio="none"></svg>
+        </div>
+        <div class="node-info">
+          <div>
+            <strong id="nodeTitle">Origin</strong>
+            <span id="nodeDesc">Select a node to inspect or unlock it along connected paths.</span>
+          </div>
+          <button class="buy-btn" id="btnUnlockNode" type="button" disabled>Unlocked</button>
+        </div>
+        <button class="btn secondary" id="btnShopBack">Back to Run Setup</button>
+      </div>
+
+      <div class="muted-note">Move: 0.5 cell · Push (A/D or Shift+Arrows): 1.0 cell · Rotate: Up · Slam: Space · <strong>Esc</strong>: Pause</div>
+    </div>
+  </div>
+
+  <div class="overlay hidden" id="boonOverlay">
+    <div class="card">
+      <div class="eyebrow" id="boonCheckpointLabel">Checkpoint Reached</div>
+      <h1>Power or Safety</h1>
+      <p>Choose one temporary effect for this run.</p>
+      <div class="boon-grid" id="boonGrid"></div>
+    </div>
+  </div>
+
+  <div class="overlay hidden" id="pauseOverlay">
+    <div class="card">
+      <div class="eyebrow">Paused</div>
+      <h1>Controls &amp; Keybindings</h1>
+      <div class="binds" id="bindsList"></div>
+      <button class="btn" id="btnResume">Resume</button>
+      <button class="btn secondary" id="btnRestart">Restart Run</button>
+      <button class="btn secondary" id="btnResetBinds">Reset Keybindings</button>
+    </div>
+  </div>
+
+  <script>
+    const { Engine, World, Bodies, Body, Events, Collision, SAT } = Matter;
+
+    function bodiesCollide(a, b) {
+      const pair = Collision ? Collision.collides(a, b) : SAT.collides(a, b);
+      return Boolean(pair && pair.collided);
+    }
+
+    function drawRoundRect(ctx, x, y, w, h, r) {
+      const rad = Math.min(r, w / 2, h / 2);
+      ctx.beginPath();
+      ctx.moveTo(x + rad, y);
+      ctx.arcTo(x + w, y, x + w, y + h, rad);
+      ctx.arcTo(x + w, y + h, x, y + h, rad);
+      ctx.arcTo(x, y + h, x, y, rad);
+      ctx.arcTo(x, y, x + w, y, rad);
+      ctx.closePath();
+    }
+
+    const canvas = document.getElementById("game");
+    const ctx = canvas.getContext("2d");
+    const nextCanvas = document.getElementById("nextCanvas");
+    const nextCtx = nextCanvas.getContext("2d");
+
+    const hudMode = document.getElementById("hudMode");
+    const hudPrimaryLabel = document.getElementById("hudPrimaryLabel");
+    const hudHeight = document.getElementById("hudHeight");
+    const hudCount = document.getElementById("hudCount");
+    const hudBest = document.getElementById("hudBest");
+    const hudShards = document.getElementById("hudShards");
+    const hudEvent = document.getElementById("hudEvent");
+    const hudPower = document.getElementById("hudPower");
+    const boonStrip = document.getElementById("boonStrip");
+    const shopShardCount = document.getElementById("shopShardCount");
+    const treeTabLabel = document.getElementById("treeTabLabel");
+    const nextQual = document.getElementById("nextQual");
+
+    const overlay = document.getElementById("overlay");
+    const boonOverlay = document.getElementById("boonOverlay");
+    const pauseOverlay = document.getElementById("pauseOverlay");
+    const ovTitle = document.getElementById("ovTitle");
+    const ovText = document.getElementById("ovText");
+    const boonCheckpointLabel = document.getElementById("boonCheckpointLabel");
+    const boonGrid = document.getElementById("boonGrid");
+    const bindsList = document.getElementById("bindsList");
+    const treeWrap = document.getElementById("treeWrap");
+    const treeSvg = document.getElementById("treeSvg");
+    const nodeTitle = document.getElementById("nodeTitle");
+    const nodeDesc = document.getElementById("nodeDesc");
+    const btnUnlockNode = document.getElementById("btnUnlockNode");
+
+    // --- Modes, Maps, Difficulties ---
+    let gameMode = "bigHeight";
+    let currentMap = "fjord";
+    let currentDiff = "normal";
+
+    const MAPS = {
+      fjord:   { label: "Nordic Fjord",   eventLabel: "Fjord Crosswind", bgTop: "#071324", bgMid: "#132d4a", bgBot: "#245473", eventType: "wind", bgSrc: "./assets/nordic-fjord.jpg" },
+      volcano: { label: "Volcanic Ridge", eventLabel: "Thermal Updraft", bgTop: "#1c0c10", bgMid: "#3a1618", bgBot: "#66281e", eventType: "updraft" },
+      glacier: { label: "Frozen Glacier", eventLabel: "Icy Squall",      bgTop: "#081926", bgMid: "#173b52", bgBot: "#2f6b85", eventType: "ice" }
+    };
+
+    const mapImages = {};
+    for (const [key, m] of Object.entries(MAPS)) {
+      if (!m.bgSrc) continue;
+      const img = new Image();
+      img.src = m.bgSrc;
+      mapImages[key] = img;
+    }
+
+    const DIFFS = {
+      easy:   { label: "Easy",   platformW: 440, platformH: 44, bumpers: true,  fallBase: 0.9,  slope: 0,     shardMult: 0.5 },
+      normal: { label: "Normal", platformW: 352, platformH: 44, bumpers: false, fallBase: 1.02, slope: 0,     shardMult: 1.0 },
+      hard:   { label: "Hard",   platformW: 264, platformH: 44, bumpers: false, fallBase: 1.18, slope: 0.018, shardMult: 1.35 }
+    };
+
+    // --- WoW Classic Item Quality (used as gem/trim inlays) ---
+    const QUALITIES = [
+      { id: "poor",      label: "Poor",      color: "#9d9d9d", weight: 16, frictionMult: 0.88, densityMult: 0.94, shardBonus: 0 },
+      { id: "common",    label: "Common",    color: "#e2e8f0", weight: 46, frictionMult: 1.0,  densityMult: 1.0,  shardBonus: 0 },
+      { id: "uncommon",  label: "Uncommon",  color: "#22c55e", weight: 22, frictionMult: 1.08, densityMult: 1.05, shardBonus: 0.05 },
+      { id: "rare",      label: "Rare",      color: "#3b82f6", weight: 10, frictionMult: 1.14, densityMult: 1.1,  shardBonus: 0.12 },
+      { id: "epic",      label: "Epic",      color: "#a855f7", weight: 4.5,frictionMult: 1.22, densityMult: 1.16, shardBonus: 0.25 },
+      { id: "legendary", label: "Legendary", color: "#f97316", weight: 1.5,frictionMult: 1.32, densityMult: 1.24, shardBonus: 0.5 }
+    ];
+
+    function rollQuality() {
+      const total = QUALITIES.reduce((s, q) => s + q.weight, 0);
+      let r = Math.random() * total;
+      for (const q of QUALITIES) { r -= q.weight; if (r <= 0) return q; }
+      return QUALITIES[1];
+    }
+
+    // --- Separate Storage & Trees ---
+    function shardKey() { return `pontiak_shards_v5_${gameMode}`; }
+    function treeKey()  { return `pontiak_tree_v4_${gameMode}`; }
+    function bestKey()  { return `pontiak_best_v3_${gameMode}_${currentDiff}`; }
+    function getShards() { return Number(localStorage.getItem(shardKey()) || 0); }
+    function setShards(v) { localStorage.setItem(shardKey(), String(v)); hudShards.textContent = String(v); shopShardCount.textContent = String(v); }
+    function getBest() { return Number(localStorage.getItem(bestKey()) || 0); }
+    function setBest(v) { localStorage.setItem(bestKey(), gameMode === "merrier" ? String(Math.floor(v)) : v.toFixed(1)); }
+
+    const ICONS = {
+      origin: '<circle cx="12" cy="12" r="3.5"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/>',
+      dock:   '<path d="M3 17h18M6 17v-3M18 17v-3M8 14h8"/>',
+      clock:  '<circle cx="12" cy="12" r="8"/><path d="M12 7v5l3 2"/>',
+      anchor: '<circle cx="12" cy="6" r="2.5"/><path d="M12 8.5V20M6 14c0 3.5 2.7 6 6 6s6-2.5 6-6"/>',
+      wind:   '<path d="M3 8h11a3 3 0 1 0-3-3M3 13h15a2.5 2.5 0 1 1-2.5 2.5"/>',
+      shard:  '<path d="M12 2 19 12l-7 10-7-10z"/>',
+      glue:   '<path d="M12 3c4 4.5 6 7.5 6 10.5a6 6 0 1 1-12 0C6 10.5 8 7.5 12 3z"/>',
+      box:    '<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M9 9h6v6H9z"/>'
+    };
+
+    const TREE_DEFS = {
+      bigHeight: [
+        { id: "origin", name: "Origin", icon: "origin", x: 50, y: 80, cost: 0, req: [], desc: "Big Height! legacy start." },
+        { id: "h_tempo1", name: "Patient Climb", icon: "clock", x: 34, y: 62, cost: 40, req: ["origin"], desc: "Speed-up starts 3 pieces later." },
+        { id: "h_tempo2", name: "Steady Ascent", icon: "clock", x: 24, y: 40, cost: 90, req: ["h_tempo1"], desc: "Speed-up starts 5 pieces later." },
+        { id: "h_base1", name: "Broad Ledge", icon: "dock", x: 50, y: 58, cost: 45, req: ["origin"], desc: "+8 px platform width." },
+        { id: "h_anchor", name: "Deep Roots", icon: "anchor", x: 50, y: 26, cost: 520, req: ["h_base1"], keystone: true, desc: "Keystone: +1 Safety Anchor per run, -10% Shards." },
+        { id: "h_shard1", name: "Shard Dust", icon: "shard", x: 66, y: 62, cost: 40, req: ["origin"], desc: "+5% Shards earned." },
+        { id: "h_glue1", name: "Sap Resonance", icon: "glue", x: 76, y: 40, cost: 85, req: ["h_shard1"], desc: "+15% Glue damping grip." }
+      ],
+      merrier: [
+        { id: "origin", name: "Origin", icon: "origin", x: 50, y: 80, cost: 0, req: [], desc: "The more the merrier! puzzle tree start." },
+        { id: "m_tempo1", name: "Slow Packer", icon: "clock", x: 34, y: 62, cost: 35, req: ["origin"], desc: "Speed-up starts 4 pieces later." },
+        { id: "m_tempo2", name: "Calm Hands", icon: "clock", x: 24, y: 40, cost: 80, req: ["m_tempo1"], desc: "Speed-up starts 6 pieces later." },
+        { id: "m_mini1", name: "Pocket Pieces", icon: "box", x: 50, y: 58, cost: 45, req: ["origin"], desc: "+6% chance for Mini pieces." },
+        { id: "m_ceil", name: "Tight Fit", icon: "dock", x: 50, y: 26, cost: 460, req: ["m_mini1"], keystone: true, desc: "Keystone: Target line raised +22 px." },
+        { id: "m_shard1", name: "Puzzle Bonus", icon: "shard", x: 66, y: 62, cost: 35, req: ["origin"], desc: "+6% Shards in this mode." },
+        { id: "m_wind1", name: "Sheltered Cove", icon: "wind", x: 76, y: 40, cost: 80, req: ["m_shard1"], desc: "-25% map event strength." }
+      ]
+    };
+
+    let selectedNodeId = "origin";
+    function loadTree() {
+      try { const a = JSON.parse(localStorage.getItem(treeKey()) || '["origin"]'); return new Set(Array.isArray(a) ? a : ["origin"]); }
+      catch (_) { return new Set(["origin"]); }
+    }
+    function saveTree(set) { localStorage.setItem(treeKey(), JSON.stringify([...set])); }
+
+    function getTreeStats() {
+      const u = loadTree();
+      if (gameMode === "bigHeight") {
+        return {
+          speedDelay: (u.has("h_tempo1") ? 3 : 0) + (u.has("h_tempo2") ? 5 : 0),
+          extraPlatW: u.has("h_base1") ? 8 : 0,
+          anchors: u.has("h_anchor") ? 1 : 0,
+          shardMult: 1 + (u.has("h_shard1") ? 0.05 : 0) - (u.has("h_anchor") ? 0.1 : 0),
+          glueGrip: u.has("h_glue1") ? 0.92 : 0.78,
+          miniBonus: 0, ceilRaise: 0, eventDamp: 1
+        };
+      }
+      return {
+        speedDelay: (u.has("m_tempo1") ? 4 : 0) + (u.has("m_tempo2") ? 6 : 0),
+        extraPlatW: 0, anchors: 0,
+        shardMult: 1 + (u.has("m_shard1") ? 0.06 : 0),
+        glueGrip: 0.78,
+        miniBonus: u.has("m_mini1") ? 0.06 : 0,
+        ceilRaise: u.has("m_ceil") ? 22 : 0,
+        eventDamp: u.has("m_wind1") ? 0.75 : 1
+      };
+    }
+
+    function renderTree() {
+      const nodes = TREE_DEFS[gameMode], unlocked = loadTree(), shards = getShards();
+      shopShardCount.textContent = String(shards);
+      treeTabLabel.textContent = gameMode === "merrier" ? "Puzzle Tree" : "Height Tree";
+      treeWrap.querySelectorAll(".tree-node").forEach((el) => el.remove());
+
+      let svgHtml = "";
+      for (const n of nodes) {
+        for (const rId of n.req) {
+          const p = nodes.find((x) => x.id === rId);
+          if (!p) continue;
+          const active = unlocked.has(n.id) && unlocked.has(p.id);
+          const avail = !unlocked.has(n.id) && unlocked.has(p.id);
+          svgHtml += `<line x1="${p.x}" y1="${p.y}" x2="${n.x}" y2="${n.y}" stroke="${active ? "#f5c451" : (avail ? "rgba(79,209,197,0.6)" : "rgba(255,255,255,0.14)")}" stroke-width="${active ? 1.2 : 0.75}" />`;
+        }
+      }
+      treeSvg.innerHTML = svgHtml;
+
+      for (const n of nodes) {
+        const el = document.createElement("button");
+        el.type = "button";
+        const isU = unlocked.has(n.id), isA = !isU && n.req.some((r) => unlocked.has(r));
+        el.className = "tree-node" + (n.keystone ? " keystone" : "") + (isU ? " unlocked" : isA ? " available" : "") + (selectedNodeId === n.id ? " selected" : "");
+        el.style.left = `${n.x}%`; el.style.top = `${n.y}%`;
+        el.innerHTML = `<svg viewBox="0 0 24 24">${ICONS[n.icon] || ICONS.origin}</svg>`;
+        el.addEventListener("click", () => { selectedNodeId = n.id; renderTree(); });
+        treeWrap.appendChild(el);
+      }
+
+      const sel = nodes.find((x) => x.id === selectedNodeId) || nodes[0];
+      const isU = unlocked.has(sel.id), isA = !isU && sel.req.some((r) => unlocked.has(r));
+      nodeTitle.textContent = sel.name + (sel.keystone ? " (Keystone)" : "");
+      nodeDesc.textContent = sel.desc;
+      if (isU) { btnUnlockNode.textContent = "Unlocked"; btnUnlockNode.disabled = true; }
+      else if (!isA) { btnUnlockNode.textContent = `Locked · ${sel.cost}`; btnUnlockNode.disabled = true; }
+      else { btnUnlockNode.textContent = `Unlock (${sel.cost})`; btnUnlockNode.disabled = shards < sel.cost; }
+    }
+
+    btnUnlockNode.addEventListener("click", () => {
+      const nodes = TREE_DEFS[gameMode], unlocked = loadTree();
+      const sel = nodes.find((x) => x.id === selectedNodeId), shards = getShards();
+      if (!sel || unlocked.has(sel.id) || !sel.req.some((r) => unlocked.has(r)) || shards < sel.cost) return;
+      setShards(shards - sel.cost); unlocked.add(sel.id); saveTree(unlocked); renderTree();
+    });
+
+    // --- Checkpoints & Keybinds ---
+    const CHECKPOINTS = [5, 10, 16, 24, 32, 42, 52];
+    const POWER_BOONS = [
+      { id: "overdrivePush", type: "power", name: "Gale Lunge", desc: "+0.5 push cells, +12% fall speed." },
+      { id: "shardSurge", type: "power", name: "Aurora Greed", desc: "+35% run Shards, next 2 pieces are Mini." }
+    ];
+    const SAFETY_BOONS = [
+      { id: "stickySap", type: "safety", name: "Superglue Coat", desc: "Next 3 pieces get tacky grip." },
+      { id: "featherFall", type: "safety", name: "Draft Brake", desc: "-16% fall speed this run." },
+      { id: "anchorSave", type: "safety", name: "Fjord Tether", desc: "+1 Safety Anchor save." }
+    ];
+
+    const BINDS_KEY = "pontiak_keybinds_v1";
+    const DEFAULT_BINDS = { left: "ArrowLeft", right: "ArrowRight", pushLeft: "KeyA", pushRight: "KeyD", rotate: "ArrowUp", softDrop: "ArrowDown", hardDrop: "Space" };
+    const BIND_LABELS = { left: "Move Left (0.5)", right: "Move Right (0.5)", pushLeft: "Push Left (1.0)", pushRight: "Push Right (1.0)", rotate: "Rotate", softDrop: "Soft Drop", hardDrop: "Hard Drop" };
+    let keybinds = (() => { try { return { ...DEFAULT_BINDS, ...JSON.parse(localStorage.getItem(BINDS_KEY) || "{}") }; } catch (_) { return { ...DEFAULT_BINDS }; } })();
+    let listeningAction = null;
+    function renderBindsUI() {
+      bindsList.innerHTML = "";
+      for (const action of Object.keys(DEFAULT_BINDS)) {
+        const row = document.createElement("div"); row.className = "bind-row";
+        const btn = document.createElement("button");
+        btn.className = "bind-btn" + (listeningAction === action ? " listening" : "");
+        btn.textContent = listeningAction === action ? "Press key..." : keybinds[action].replace("Arrow", "").replace("Key", "");
+        btn.addEventListener("click", () => { listeningAction = listeningAction === action ? null : action; renderBindsUI(); });
+        row.innerHTML = `<span>${BIND_LABELS[action]}</span>`; row.appendChild(btn); bindsList.appendChild(row);
+      }
+    }
+
+    // --- Grid-True Polyominoes ---
+    const WORLD_WIDTH = 1000, PLATFORM_Y = 760, CELL = 44, MOVE_STEP = 0.5, MAX_GRID = 5.5, FAIL_Y = 1030;
+    const BASE_MERRIER_LINE_Y = 500;
+
+    const PIECE_SHAPES = [
+      { name: "Beam",    fill: "#b87344", cells: [[-1.5, 0], [-0.5, 0], [0.5, 0], [1.5, 0]] },
+      { name: "Block",   fill: "#3b8c88", cells: [[-0.5, -0.5], [0.5, -0.5], [-0.5, 0.5], [0.5, 0.5]] },
+      { name: "Bridge",  fill: "#5a88b8", cells: [[-1, 0], [0, 0], [1, 0]] },
+      { name: "L-Stone", fill: "#cfa046", cells: [[-0.5, -1], [-0.5, 0], [-0.5, 1], [0.5, 1]] },
+      { name: "T-Stone", fill: "#7c68b8", cells: [[-1, 0], [0, 0], [1, 0], [0, 1]] }
+    ];
+
+    const POWERS = [
+      { id: "normal", label: "Normal",    density: 0.0024 },
+      { id: "glue",   label: "Superglue", density: 0.0030 },
+      { id: "mini",   label: "Mini",      density: 0.0022 },
+      { id: "heavy",  label: "Tungsten",  density: 0.0095 }
+    ];
+
+    const stars = Array.from({ length: 85 }, (_, i) => ({ x: (i * 191) % 1000, y: (i * 83) % 520, r: 0.8 + (i % 3) * 0.55 }));
+
+    let engine, world, platform, bumpers = [];
+    let placedPieces = [], particles = [], pushRings = [];
+    let activePiece = null, nextSpec = null;
+    let pieceCounter = 0, running = false, paused = false, lockingNow = false;
+    let cameraY = 0, cameraScale = 1, shake = 0, spawnTimer = null, tick = 0, aboveLineFrames = 0;
+
+    let runState = {};
+    let eventState = { active: false, telegraph: 0, remaining: 0, dir: 1 };
+
+    function gridToX(g) { return WORLD_WIDTH / 2 + g * CELL; }
+    function resize() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.floor(window.innerWidth * dpr);
+      canvas.height = Math.floor(window.innerHeight * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    window.addEventListener("resize", resize); resize();
+
+    function spawnParticles(x, y, color, count = 12) {
+      for (let i = 0; i < count; i++) {
+        const a = (Math.PI * 2 * i) / count + Math.random() * 0.4;
+        const s = 1.4 + Math.random() * 3.6;
+        particles.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 1.2, life: 1, size: 2.2 + Math.random() * 3.2, color });
+      }
+    }
+
+    function pickSpec() {
+      const tStats = getTreeStats();
+      const shape = PIECE_SHAPES[Math.floor(Math.random() * PIECE_SHAPES.length)];
+      const quality = rollQuality();
+      let power = POWERS[0];
+      if (runState.stickyRemaining > 0) power = POWERS[1];
+      else if (runState.miniRemaining > 0) power = POWERS[2];
+      else if (Math.random() < (gameMode === "merrier" ? 0.16 + tStats.miniBonus : 0.1)) power = POWERS[2];
+      else if ((pieceCounter + 1) % 5 === 0) power = Math.random() < 0.5 ? POWERS[1] : POWERS[3];
+
+      const fractured = Math.random() < 0.10;
+      return { shape, power, quality, fractured };
+    }
+
+    function rotateCells(cells, quarterTurns) {
+      const k = ((quarterTurns % 4) + 4) % 4;
+      return cells.map(([x, y]) => {
+        if (k === 0) return [x, y];
+        if (k === 1) return [-y, x];
+        if (k === 2) return [-x, -y];
+        return [y, -x];
+      });
+    }
+
+    function createPolyominoBody(shape, x, y, rotTurns, power, quality, fractured, isSensor = false) {
+      const unit = power.id === "mini" ? CELL * 0.68 : CELL;
+      const iceActive = eventState.active && MAPS[currentMap].eventType === "ice";
+      const baseFriction = power.id === "glue" ? 1.0 : (iceActive ? 0.34 : 0.78);
+      const opts = {
+        density: power.density * quality.densityMult,
+        friction: baseFriction * quality.frictionMult,
+        frictionStatic: power.id === "glue" ? 1.4 : 0.9,
+        restitution: power.id === "glue" ? 0.0 : 0.04,
+        frictionAir: power.id === "heavy" ? 0.03 : 0.014,
+        isSensor
+      };
+      const rotated = rotateCells(shape.cells, rotTurns);
+      const parts = rotated.map(([cx, cy]) =>
+        Bodies.rectangle(x + cx * unit, y + cy * unit, unit - 1.5, unit - 1.5, { ...opts, chamfer: { radius: 4 } })
+      );
+      const body = parts.length === 1 ? parts[0] : Body.create({ parts, ...opts });
+      body.gameMeta = { shape, unit, powerId: power.id, quality, fractured, blocksSinceLock: 0, glued: false };
+      return body;
+    }
+
+    function drawNextPreview() {
+      nextCtx.clearRect(0, 0, nextCanvas.width, nextCanvas.height);
+      if (!nextSpec) return;
+      const unit = nextSpec.power.id === "mini" ? 15 : 21;
+      nextCtx.save();
+      nextCtx.translate(96, 58);
+      for (const [cx, cy] of nextSpec.shape.cells) {
+        drawRoundRect(nextCtx, cx * unit - unit / 2 + 1, cy * unit - unit / 2 + 1, unit - 2, unit - 2, 4);
+        nextCtx.fillStyle = nextSpec.shape.fill;
+        nextCtx.fill();
+        nextCtx.lineWidth = 2.2;
+        nextCtx.strokeStyle = "#060a12";
+        nextCtx.stroke();
+      }
+      nextCtx.restore();
+      nextQual.style.color = nextSpec.quality.color;
+      nextQual.textContent = nextSpec.quality.label + (nextSpec.fractured ? " · Fractured" : "");
+    }
+
+    function resetGame() {
+      if (spawnTimer) { clearTimeout(spawnTimer); spawnTimer = null; }
+      const d = DIFFS[currentDiff], tStats = getTreeStats();
+      engine = Engine.create({ gravity: { x: 0, y: 0.9 }, positionIterations: 10, velocityIterations: 8 });
+      world = engine.world;
+      placedPieces = []; particles = []; pushRings = []; bumpers = [];
+      activePiece = null; pieceCounter = 0; aboveLineFrames = 0; lockingNow = false;
+      cameraY = 0; cameraScale = 1; shake = 0; paused = false;
+      eventState = { active: false, telegraph: 0, remaining: 0, dir: 1 };
+
+      runState = {
+        stickyRemaining: 0, miniRemaining: 0, fallMult: 1,
+        pushCells: 1.0, shardBonus: 1, qualityBonus: 0,
+        anchorsLeft: tStats.anchors, clearedCheckpoints: [], boons: []
+      };
+      renderBoonStrip();
+
+      const platW = d.platformW + tStats.extraPlatW;
+      platform = Bodies.rectangle(WORLD_WIDTH / 2, PLATFORM_Y, platW, d.platformH, { isStatic: true, friction: 0.95, frictionStatic: 1.2, chamfer: { radius: 8 } });
+      platform.gameW = platW;
+      if (d.slope) Body.setAngle(platform, d.slope);
+      World.add(world, platform);
+
+      if (d.bumpers) {
+        bumpers = [
+          Bodies.rectangle(WORLD_WIDTH / 2 - platW / 2 + 11, PLATFORM_Y - 44, 22, 44, { isStatic: true, chamfer: { radius: 4 } }),
+          Bodies.rectangle(WORLD_WIDTH / 2 + platW / 2 - 11, PLATFORM_Y - 44, 22, 44, { isStatic: true, chamfer: { radius: 4 } })
+        ];
+        World.add(world, bumpers);
+      }
+
+      Events.on(engine, "collisionStart", (ev) => {
+        if (!activePiece || activePiece.locked || lockingNow) return;
+        for (const pair of ev.pairs) {
+          const a = pair.bodyA.parent || pair.bodyA, b = pair.bodyB.parent || pair.bodyB;
+          if (a === activePiece.body || b === activePiece.body) {
+            lockActivePiece(false);
+            break;
+          }
+        }
+      });
+
+      hudMode.textContent = gameMode === "merrier" ? "The more the merrier!" : "Big Height!";
+      hudPrimaryLabel.textContent = gameMode === "merrier" ? "Target" : "Height";
+      hudBest.textContent = gameMode === "merrier" ? `${getBest()} pcs` : `${getBest().toFixed(1)} m`;
+      setShards(getShards());
+      updateEventHud();
+      nextSpec = pickSpec();
+      spawnNextPiece();
+    }
+
+    function merrierLineY() { return BASE_MERRIER_LINE_Y - getTreeStats().ceilRaise; }
+    function getTowerTopY() {
+      let minY = PLATFORM_Y - DIFFS[currentDiff].platformH / 2;
+      for (const b of placedPieces) if (b.bounds.min.y < minY) minY = b.bounds.min.y;
+      return minY;
+    }
+    function currentHeightMeters() { return Math.max(0, (PLATFORM_Y - DIFFS[currentDiff].platformH / 2 - getTowerTopY()) / 42); }
+
+    function updateEventHud() {
+      const m = MAPS[currentMap];
+      if (eventState.active) {
+        const arrow = m.eventType === "wind" ? (eventState.dir > 0 ? " →" : " ←") : "";
+        hudEvent.textContent = `${m.eventLabel}${arrow} (${eventState.remaining})`;
+        hudEvent.classList.remove("hidden");
+      } else if (eventState.telegraph > 0) {
+        hudEvent.textContent = `Incoming: ${m.eventLabel} (${eventState.telegraph})`;
+        hudEvent.classList.remove("hidden");
+      } else {
+        hudEvent.classList.add("hidden");
+      }
+    }
+
+    function tickEventsOnLock() {
+      if (eventState.active) {
+        eventState.remaining -= 1;
+        if (eventState.remaining <= 0) eventState.active = false;
+      } else if (eventState.telegraph > 0) {
+        eventState.telegraph -= 1;
+        if (eventState.telegraph === 0) { eventState.active = true; eventState.remaining = 5; eventState.dir = Math.random() < 0.5 ? -1 : 1; }
+      } else if (placedPieces.length >= 4 && placedPieces.length % 7 === 0) {
+        eventState.telegraph = 2;
+      }
+      updateEventHud();
+    }
+
+    function checkFracturedPieces() {
+      for (let i = placedPieces.length - 1; i >= 0; i--) {
+        const b = placedPieces[i];
+        if (!b.gameMeta || !b.gameMeta.fractured) continue;
+        b.gameMeta.blocksSinceLock += 1;
+        if (b.gameMeta.blocksSinceLock >= 3 && Math.random() < 0.10) {
+          spawnParticles(b.position.x, b.position.y, "#fb7185", 16);
+          World.remove(world, b);
+          placedPieces.splice(i, 1);
+          shake = Math.max(shake, 7);
+        }
+      }
+    }
+
+    function renderBoonStrip() {
+      boonStrip.innerHTML = "";
+      for (const b of runState.boons) {
+        const pill = document.createElement("div"); pill.className = `boon-pill ${b.type}`; pill.textContent = b.name; boonStrip.appendChild(pill);
+      }
+    }
+
+    function openCheckpointDraft(cp) {
+      paused = true;
+      const p = POWER_BOONS[Math.floor(Math.random() * POWER_BOONS.length)];
+      const s = SAFETY_BOONS[Math.floor(Math.random() * SAFETY_BOONS.length)];
+      boonCheckpointLabel.textContent = `Checkpoint ${cp} m`;
+      boonGrid.innerHTML = "";
+      for (const b of [p, s]) {
+        const card = document.createElement("button");
+        card.className = `boon-card ${b.type}`;
+        card.innerHTML = `<div class="boon-tag">${b.type}</div><strong>${b.name}</strong><span>${b.desc}</span>`;
+        card.addEventListener("click", () => {
+          runState.boons.push(b);
+          if (b.id === "overdrivePush") { runState.pushCells += 0.5; runState.fallMult *= 1.12; }
+          if (b.id === "shardSurge") { runState.shardBonus *= 1.35; runState.miniRemaining += 2; }
+          if (b.id === "stickySap") runState.stickyRemaining += 3;
+          if (b.id === "featherFall") runState.fallMult *= 0.84;
+          if (b.id === "anchorSave") runState.anchorsLeft += 1;
+          renderBoonStrip(); boonOverlay.classList.add("hidden"); paused = false;
+        });
+        boonGrid.appendChild(card);
+      }
+      boonOverlay.classList.remove("hidden");
+    }
+
+    function spawnNextPiece() {
+      pieceCounter += 1;
+      const spec = nextSpec || pickSpec();
+      if (runState.stickyRemaining > 0 && spec.power.id === "glue") runState.stickyRemaining -= 1;
+      if (runState.miniRemaining > 0 && spec.power.id === "mini") runState.miniRemaining -= 1;
+      nextSpec = pickSpec();
+      drawNextPreview();
+
+      const spawnY = gameMode === "merrier" ? merrierLineY() - 190 : Math.min(130, getTowerTopY() - 230);
+      const startX = gridToX(0);
+      const body = createPolyominoBody(spec.shape, startX, spawnY, 0, spec.power, spec.quality, spec.fractured, false);
+      Body.setStatic(body, true);
+      World.add(world, body);
+      activePiece = {
+        shape: spec.shape, power: spec.power, quality: spec.quality, fractured: spec.fractured,
+        body, gridX: 0, rotTurns: 0, visualX: startX, x: startX, y: spawnY,
+        lungeOffset: 0, fastDrop: false, locked: false, lastPushAt: 0
+      };
+      hudPower.textContent = `${spec.quality.label} · ${spec.power.label}${spec.fractured ? " (Fractured)" : ""}`;
+    }
+
+    function rebuildActiveBody(keepY) {
+      const old = activePiece.body;
+      World.remove(world, old);
+      const x = gridToX(activePiece.gridX);
+      const body = createPolyominoBody(activePiece.shape, x, keepY, activePiece.rotTurns, activePiece.power, activePiece.quality, activePiece.fractured, false);
+      Body.setStatic(body, true);
+      World.add(world, body);
+      activePiece.body = body;
+      activePiece.x = x;
+      activePiece.y = keepY;
+    }
+
+    function stepMove(dir) {
+      if (!running || paused || !activePiece || activePiece.locked) return;
+      const nextG = Math.max(-MAX_GRID, Math.min(MAX_GRID, activePiece.gridX + dir * MOVE_STEP));
+      if (nextG === activePiece.gridX) return;
+      activePiece.gridX = nextG;
+      rebuildActiveBody(activePiece.y);
+    }
+
+    function pushPiece(dir) {
+      if (!running || paused || !activePiece || activePiece.locked) return;
+      const now = performance.now();
+      if (now - activePiece.lastPushAt < 180) return;
+      activePiece.lastPushAt = now;
+      const nextG = Math.max(-MAX_GRID, Math.min(MAX_GRID, activePiece.gridX + dir * runState.pushCells));
+      if (nextG === activePiece.gridX) return;
+      activePiece.gridX = nextG;
+      activePiece.lungeOffset = -dir * 22;
+      rebuildActiveBody(activePiece.y);
+      pushRings.push({ x: activePiece.x, y: activePiece.y, r: 8, life: 1 });
+    }
+
+    function rotatePiece() {
+      if (!running || paused || !activePiece || activePiece.locked) return;
+      activePiece.rotTurns = (activePiece.rotTurns + 1) % 4;
+      rebuildActiveBody(activePiece.y);
+    }
+
+    function computeGhostY() {
+      if (!activePiece || activePiece.locked) return null;
+      const obs = [platform, ...bumpers, ...placedPieces];
+      for (let y = activePiece.y + 4; y < PLATFORM_Y + 80; y += 4) {
+        const probe = createPolyominoBody(activePiece.shape, activePiece.x, y, activePiece.rotTurns, activePiece.power, activePiece.quality, false, true);
+        if (obs.some((o) => bodiesCollide(probe, o))) return y - 4;
+      }
+      return PLATFORM_Y - 44;
+    }
+
+    function hardDrop() {
+      if (!running || paused || !activePiece || activePiece.locked || lockingNow) return;
+      const gy = computeGhostY();
+      if (gy !== null) rebuildActiveBody(gy);
+      lockActivePiece(true);
+    }
+
+    function lockActivePiece(isHardDrop) {
+      if (!activePiece || activePiece.locked || lockingNow) return;
+      lockingNow = true;
+      activePiece.locked = true;
+      const b = activePiece.body;
+      Body.setStatic(b, false);
+      Body.setVelocity(b, { x: 0, y: isHardDrop ? 2.5 : 0.6 });
+      Body.setAngularVelocity(b, 0);
+
+      const grip = getTreeStats().glueGrip;
+      if (activePiece.power.id === "glue") {
+        b.gameMeta.glued = true;
+        for (const p of placedPieces) Body.setAngularVelocity(p, p.angularVelocity * (1 - grip * 0.45));
+      }
+
+      runState.qualityBonus += activePiece.quality.shardBonus;
+      placedPieces.push(b);
+      shake = Math.max(shake, isHardDrop ? 6 : 2.5);
+      spawnParticles(b.position.x, b.bounds.max.y - 4, activePiece.quality.color, 10);
+
+      checkFracturedPieces();
+      tickEventsOnLock();
+      activePiece = null;
+      lockingNow = false;
+
+      spawnTimer = setTimeout(() => {
+        if (!running) return;
+        if (gameMode === "bigHeight") {
+          const h = currentHeightMeters();
+          for (const cp of CHECKPOINTS) {
+            if (h >= cp && !runState.clearedCheckpoints.includes(cp)) { runState.clearedCheckpoints.push(cp); openCheckpointDraft(cp); break; }
+          }
+        }
+        const wait = setInterval(() => {
+          if (!running) { clearInterval(wait); return; }
+          if (!paused && !activePiece) { clearInterval(wait); spawnNextPiece(); }
+        }, 60);
+      }, isHardDrop ? 140 : 190);
+    }
+
+    function gameOver(reason) {
+      running = false; paused = false;
+      if (spawnTimer) { clearTimeout(spawnTimer); spawnTimer = null; }
+      const d = DIFFS[currentDiff], tStats = getTreeStats();
+      let earned = 0;
+      if (gameMode === "bigHeight") {
+        const h = currentHeightMeters();
+        if (h > getBest()) setBest(h);
+        if (h >= 8) earned = Math.max(1, Math.min(45, Math.floor((Math.pow(h - 6, 1.15) * 0.22 + placedPieces.length * 0.04) * d.shardMult * tStats.shardMult * runState.shardBonus * (1 + runState.qualityBonus * 0.1))));
+        ovText.innerHTML = `${reason}<br>Height: <strong>${h.toFixed(1)} m</strong> · Pieces: <strong>${placedPieces.length}</strong><br>Earned <strong>+${earned} Shards</strong>`;
+      } else {
+        const pcs = placedPieces.length;
+        if (pcs > getBest()) setBest(pcs);
+        if (pcs >= 6) earned = Math.max(1, Math.min(40, Math.floor(pcs * 0.35 * d.shardMult * tStats.shardMult * (1 + runState.qualityBonus * 0.1))));
+        ovText.innerHTML = `${reason}<br>Pieces packed: <strong>${pcs}</strong><br>Earned <strong>+${earned} Shards</strong>`;
+      }
+      setShards(getShards() + earned);
+      ovTitle.textContent = "Run Complete";
+      document.querySelector('[data-tab="run"]').click();
+      overlay.classList.remove("hidden");
+      document.getElementById("btnStart").textContent = "Play Again";
+    }
+
+    function update() {
+      tick += 1;
+      for (let i = particles.length - 1; i >= 0; i--) { const p = particles[i]; p.x += p.vx; p.y += p.vy; p.vy += 0.15; p.life -= 0.04; if (p.life <= 0) particles.splice(i, 1); }
+      for (let i = pushRings.length - 1; i >= 0; i--) { pushRings[i].r += 3; pushRings[i].life -= 0.09; if (pushRings[i].life <= 0) pushRings.splice(i, 1); }
+      if (shake > 0) shake *= 0.84;
+      if (!running || paused || !engine) return;
+      Engine.update(engine, 1000 / 60);
+
+      const d = DIFFS[currentDiff], tStats = getTreeStats();
+      if (activePiece && !activePiece.locked) {
+        activePiece.lungeOffset *= 0.72;
+        activePiece.visualX += (activePiece.x - activePiece.visualX) * 0.55;
+
+        const effPieces = Math.max(0, placedPieces.length - tStats.speedDelay);
+        let speed = (activePiece.fastDrop ? 9.0 : d.fallBase + Math.min(effPieces * 0.02, 1.25)) * runState.fallMult;
+
+        if (eventState.active && MAPS[currentMap].eventType === "updraft") speed *= 0.78;
+
+        const nextY = activePiece.y + speed;
+        Body.setPosition(activePiece.body, { x: activePiece.x, y: nextY });
+        activePiece.y = nextY;
+
+        for (const obs of [platform, ...bumpers, ...placedPieces]) {
+          if (bodiesCollide(activePiece.body, obs)) { lockActivePiece(false); break; }
+        }
+      }
+
+      if (eventState.active && MAPS[currentMap].eventType === "wind") {
+        for (const b of placedPieces) Body.applyForce(b, b.position, { x: eventState.dir * 0.00018 * tStats.eventDamp, y: 0 });
+      }
+
+      for (let i = placedPieces.length - 1; i >= 0; i--) {
+        const b = placedPieces[i];
+        if (b.bounds.min.y > FAIL_Y) {
+          if (runState.anchorsLeft > 0) {
+            runState.anchorsLeft -= 1;
+            Body.setPosition(b, { x: WORLD_WIDTH / 2, y: getTowerTopY() - 90 });
+            Body.setVelocity(b, { x: 0, y: 0 }); Body.setAngularVelocity(b, 0);
+          } else { gameOver("A piece fell into the fjord."); return; }
+        }
+      }
+
+      if (gameMode === "merrier") {
+        const lineY = merrierLineY();
+        const over = placedPieces.some((b) => b.bounds.min.y < lineY && Math.abs(b.velocity.y) < 0.75);
+        aboveLineFrames = over ? aboveLineFrames + 1 : 0;
+        if (aboveLineFrames > 65) { gameOver("Tower crossed the target ceiling line."); return; }
+        hudHeight.textContent = "Under line";
+      } else {
+        const h = currentHeightMeters();
+        hudHeight.textContent = `${h.toFixed(1)} m`;
+        const targetZoom = Math.max(0.56, 1 - Math.min(0.44, h * 0.011));
+        cameraScale += (targetZoom - cameraScale) * 0.05;
+        cameraY += (Math.min(0, (getTowerTopY() - 520) * targetZoom) - cameraY) * 0.07;
+      }
+      hudCount.textContent = String(placedPieces.length);
+    }
+
+    function drawBody(body, isGhost = false, overrideX = null) {
+      const meta = body.gameMeta;
+      if (!meta) return;
+      const parts = body.parts.length > 1 ? body.parts.slice(1) : [body];
+      const dx = overrideX === null ? 0 : overrideX - body.position.x;
+
+      ctx.save();
+      if (isGhost) {
+        ctx.globalAlpha = 0.28;
+        for (const part of parts) {
+          ctx.beginPath(); const v = part.vertices; ctx.moveTo(v[0].x + dx, v[0].y);
+          for (let i = 1; i < v.length; i++) ctx.lineTo(v[i].x + dx, v[i].y);
+          ctx.closePath();
+          ctx.fillStyle = "rgba(245, 196, 81, 0.2)"; ctx.fill();
+          ctx.setLineDash([5, 5]); ctx.lineWidth = 2; ctx.strokeStyle = "#f5c451"; ctx.stroke();
+        }
+        ctx.restore(); return;
+      }
+
+      ctx.save(); ctx.translate(dx, 6); ctx.fillStyle = "rgba(3, 7, 14, 0.36)";
+      for (const part of parts) {
+        ctx.beginPath(); const v = part.vertices; ctx.moveTo(v[0].x, v[0].y);
+        for (let i = 1; i < v.length; i++) ctx.lineTo(v[i].x, v[i].y);
+        ctx.closePath(); ctx.fill();
+      }
+      ctx.restore();
+
+      for (const part of parts) {
+        ctx.beginPath(); const v = part.vertices; ctx.moveTo(v[0].x + dx, v[0].y);
+        for (let i = 1; i < v.length; i++) ctx.lineTo(v[i].x + dx, v[i].y);
+        ctx.closePath();
+        ctx.fillStyle = meta.powerId === "heavy" ? "#526071" : (meta.powerId === "glue" ? "#b8447b" : meta.shape.fill);
+        ctx.fill();
+        ctx.lineWidth = 2.6;
+        ctx.strokeStyle = "#060a12";
+        ctx.stroke();
+
+        const cx = part.position.x + dx, cy = part.position.y;
+        ctx.fillStyle = meta.quality.color;
+        ctx.beginPath(); ctx.arc(cx, cy, 4.2, 0, Math.PI * 2); ctx.fill();
+        ctx.lineWidth = 1.2; ctx.strokeStyle = "#060a12"; ctx.stroke();
+      }
+
+      if (meta.fractured) {
+        ctx.strokeStyle = "#fb7185"; ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.moveTo(body.position.x + dx - 14, body.position.y - 10);
+        ctx.lineTo(body.position.x + dx - 2, body.position.y);
+        ctx.lineTo(body.position.x + dx + 10, body.position.y - 8);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    function drawMapBackdrop(vw, vh, mapKey) {
+      const m = MAPS[mapKey];
+      const bg = ctx.createLinearGradient(0, 0, 0, vh);
+      bg.addColorStop(0, m.bgTop);
+      bg.addColorStop(0.55, m.bgMid);
+      bg.addColorStop(1, m.bgBot);
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, vw, vh);
+
+      const img = mapImages[mapKey];
+      if (img && img.complete && img.naturalWidth > 0) {
+        const scale = Math.max(vw / img.naturalWidth, vh / img.naturalHeight);
+        const dw = img.naturalWidth * scale;
+        const dh = img.naturalHeight * scale;
+        const parallaxY = Math.min(dh * 0.22, Math.max(0, -cameraY * 0.12));
+        const dx = (vw - dw) * 0.5;
+        const dy = (vh - dh) + parallaxY;
+
+        ctx.save();
+        ctx.drawImage(img, dx, dy, dw, dh);
+
+        const fade = ctx.createLinearGradient(0, 0, 0, vh * 0.35);
+        fade.addColorStop(0, m.bgTop);
+        fade.addColorStop(1, "rgba(7, 19, 36, 0)");
+        ctx.fillStyle = fade;
+        ctx.fillRect(0, 0, vw, vh * 0.35);
+
+        ctx.fillStyle = "rgba(5, 10, 19, 0.28)";
+        ctx.fillRect(0, 0, vw, vh);
+        ctx.restore();
+      }
+    }
+
+    function render() {
+      const vw = window.innerWidth, vh = window.innerHeight;
+      drawMapBackdrop(vw, vh, currentMap);
+
+      for (const s of stars) {
+        ctx.fillStyle = "rgba(248, 250, 252, 0.35)";
+        ctx.beginPath(); ctx.arc((s.x / 1000) * vw, (s.y / 520) * vh * 0.55, s.r, 0, Math.PI * 2); ctx.fill();
+      }
+      const aur = ctx.createLinearGradient(0, vh * 0.08, 0, vh * 0.42);
+      aur.addColorStop(0, "rgba(79, 209, 197, 0.0)");
+      aur.addColorStop(0.5, "rgba(79, 209, 197, 0.14)");
+      aur.addColorStop(1, "rgba(168, 85, 247, 0.0)");
+      ctx.fillStyle = aur; ctx.fillRect(0, 0, vw, vh * 0.45);
+
+      if (!platform) return;
+
+      const baseScale = Math.min(vw / (WORLD_WIDTH * 0.78), vh / 960);
+      const scale = baseScale * cameraScale;
+      const offsetX = (vw - WORLD_WIDTH * scale) / 2 + (Math.random() - 0.5) * shake;
+      const offsetY = (vh * (1 - cameraScale) * 0.72) - cameraY * scale + (Math.random() - 0.5) * shake;
+
+      ctx.save(); ctx.translate(offsetX, offsetY); ctx.scale(scale, scale);
+
+      if (activePiece && !activePiece.locked) {
+        ctx.fillStyle = "rgba(248, 250, 252, 0.035)";
+        ctx.fillRect(activePiece.x - CELL * 1.5, activePiece.y, CELL * 3, PLATFORM_Y - activePiece.y);
+      }
+
+      if (gameMode === "merrier") {
+        const ly = merrierLineY();
+        ctx.save(); ctx.setLineDash([8, 8]); ctx.strokeStyle = aboveLineFrames > 0 ? "#fb7185" : "#4fd1c5"; ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.moveTo(WORLD_WIDTH / 2 - 300, ly); ctx.lineTo(WORLD_WIDTH / 2 + 300, ly); ctx.stroke();
+        ctx.setLineDash([]); ctx.fillStyle = aboveLineFrames > 0 ? "#fb7185" : "#4fd1c5";
+        ctx.font = "700 13px Inter, sans-serif"; ctx.fillText("TARGET LINE", WORLD_WIDTH / 2 + 308, ly + 4);
+        ctx.restore();
+      }
+
+      const d = DIFFS[currentDiff], platW = platform.gameW || d.platformW;
+      ctx.save(); ctx.translate(platform.position.x, platform.position.y); ctx.rotate(platform.angle);
+      drawRoundRect(ctx, -platW / 2, -d.platformH / 2, platW, d.platformH, 8);
+      ctx.fillStyle = "#2b3648"; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = "#060a12"; ctx.stroke();
+      ctx.fillStyle = "rgba(248,250,252,0.16)"; ctx.fillRect(-platW / 2 + 6, -d.platformH / 2 + 3, platW - 12, 5);
+      ctx.restore();
+
+      for (const bm of bumpers) {
+        drawRoundRect(ctx, bm.bounds.min.x, bm.bounds.min.y, 22, 44, 4);
+        ctx.fillStyle = "#475569"; ctx.fill(); ctx.lineWidth = 2.4; ctx.strokeStyle = "#060a12"; ctx.stroke();
+      }
+
+      for (const r of pushRings) {
+        ctx.save(); ctx.globalAlpha = r.life * 0.6; ctx.strokeStyle = "#f5c451"; ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.arc(r.x, r.y, r.r, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
+      }
+
+      if (activePiece && !activePiece.locked) {
+        const gy = computeGhostY();
+        if (gy !== null) {
+          const ghost = createPolyominoBody(activePiece.shape, activePiece.x, gy, activePiece.rotTurns, activePiece.power, activePiece.quality, false, true);
+          drawBody(ghost, true);
+        }
+        drawBody(activePiece.body, false, activePiece.visualX + activePiece.lungeOffset);
+      }
+      for (const b of placedPieces) drawBody(b, false);
+
+      for (const p of particles) {
+        ctx.globalAlpha = Math.max(0, p.life); ctx.fillStyle = p.color;
+        ctx.beginPath(); ctx.arc(p.x, p.y, p.size * p.life, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.globalAlpha = 1; ctx.restore();
+    }
+
+    function loop() { update(); render(); requestAnimationFrame(loop); }
+
+    window.addEventListener("keydown", (e) => {
+      if (listeningAction) {
+        e.preventDefault();
+        if (e.code !== "Escape") { keybinds[listeningAction] = e.code; localStorage.setItem(BINDS_KEY, JSON.stringify(keybinds)); }
+        listeningAction = null; renderBindsUI(); return;
+      }
+      if (e.code === "Escape") { if (running && boonOverlay.classList.contains("hidden")) { paused = !paused; pauseOverlay.classList.toggle("hidden", !paused); if (paused) renderBindsUI(); } return; }
+      if (!running || paused) return;
+      if (e.code === keybinds.left) { e.preventDefault(); e.shiftKey ? pushPiece(-1) : stepMove(-1); }
+      else if (e.code === keybinds.right) { e.preventDefault(); e.shiftKey ? pushPiece(1) : stepMove(1); }
+      else if (e.code === keybinds.pushLeft) { e.preventDefault(); pushPiece(-1); }
+      else if (e.code === keybinds.pushRight) { e.preventDefault(); pushPiece(1); }
+      else if (e.code === keybinds.rotate) { e.preventDefault(); rotatePiece(); }
+      else if (e.code === keybinds.softDrop) { e.preventDefault(); if (activePiece) activePiece.fastDrop = true; }
+      else if (e.code === keybinds.hardDrop) { e.preventDefault(); hardDrop(); }
+    });
+    window.addEventListener("keyup", (e) => { if (e.code === keybinds.softDrop && activePiece) activePiece.fastDrop = false; });
+
+    document.querySelectorAll(".tab-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        const isShop = btn.dataset.tab === "shop";
+        document.getElementById("tabRun").classList.toggle("hidden", isShop);
+        document.getElementById("tabShop").classList.toggle("hidden", !isShop);
+        if (isShop) renderTree();
+      });
+    });
+    document.getElementById("btnShopBack").addEventListener("click", () => document.querySelector('[data-tab="run"]').click());
+
+    document.querySelectorAll("[data-gamemode]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll("[data-gamemode]").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active"); gameMode = btn.dataset.gamemode; selectedNodeId = "origin";
+        ovTitle.textContent = gameMode === "merrier" ? "The more the merrier!" : "Big Height!";
+        renderTree();
+      });
+    });
+    document.querySelectorAll("[data-map]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll("[data-map]").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active"); currentMap = btn.dataset.map;
+      });
+    });
+    document.querySelectorAll("[data-diff]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll("[data-diff]").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active"); currentDiff = btn.dataset.diff;
+      });
+    });
+
+    document.getElementById("btnStart").addEventListener("click", () => { overlay.classList.add("hidden"); resetGame(); running = true; });
+    document.getElementById("btnMenu").addEventListener("click", () => { if (running) { paused = !paused; pauseOverlay.classList.toggle("hidden", !paused); if (paused) renderBindsUI(); } });
+    document.getElementById("btnResume").addEventListener("click", () => { paused = false; pauseOverlay.classList.add("hidden"); });
+    document.getElementById("btnRestart").addEventListener("click", () => { pauseOverlay.classList.add("hidden"); resetGame(); running = true; });
+    document.getElementById("btnResetBinds").addEventListener("click", () => { keybinds = { ...DEFAULT_BINDS }; localStorage.setItem(BINDS_KEY, JSON.stringify(keybinds)); renderBindsUI(); });
+
+    renderTree();
+    resetGame();
+    render();
+    loop();
+  </script>
+</body>
+</html>
