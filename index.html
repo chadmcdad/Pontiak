@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="sv">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
@@ -7,11 +7,13 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/matter-js/0.20.0/matter.min.js"></script>
   <style>
     :root {
-      --glass: rgba(10, 16, 29, 0.48);
-      --glass-border: rgba(255, 255, 255, 0.14);
+      --glass: rgba(10, 16, 29, 0.56);
+      --glass-strong: rgba(12, 19, 34, 0.9);
+      --border: rgba(255, 255, 255, 0.14);
       --ink: #f8fafc;
       --muted: rgba(226, 232, 240, 0.72);
       --gold: #f7c95c;
+      --teal: #5eead4;
     }
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
     html, body {
@@ -20,14 +22,13 @@
       width: 100%;
       height: 100%;
       overflow: hidden;
-      background: #0b1322;
+      background: #070d18;
       font-family: "Inter", system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
       color: var(--ink);
-      touch-action: none;
     }
     canvas { display: block; width: 100%; height: 100%; }
 
-    /* Minimalistisk HUD */
+    /* Minimal Top HUD */
     .hud {
       position: fixed;
       top: 16px;
@@ -43,9 +44,9 @@
     .stats {
       display: flex;
       align-items: center;
-      gap: 18px;
+      gap: 16px;
       background: var(--glass);
-      border: 1px solid var(--glass-border);
+      border: 1px solid var(--border);
       backdrop-filter: blur(14px);
       border-radius: 999px;
       padding: 8px 18px;
@@ -54,65 +55,129 @@
       display: flex;
       align-items: baseline;
       gap: 6px;
-      font-size: 12px;
-      letter-spacing: 0.06em;
+      font-size: 11px;
+      letter-spacing: 0.08em;
       text-transform: uppercase;
       color: var(--muted);
     }
     .stat strong {
       font-size: 16px;
       font-weight: 700;
-      letter-spacing: -0.01em;
       color: var(--ink);
       font-variant-numeric: tabular-nums;
+      letter-spacing: -0.01em;
     }
     .stat.best strong { color: var(--gold); }
-    .divider { width: 1px; height: 14px; background: var(--glass-border); }
+    .stat.mode strong { color: var(--teal); text-transform: capitalize; font-size: 13px; }
+    .divider { width: 1px; height: 14px; background: var(--border); }
 
-    .power-chip {
+    .right-hud {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      pointer-events: auto;
+    }
+    .chip {
       background: var(--glass);
-      border: 1px solid var(--glass-border);
+      border: 1px solid var(--border);
       backdrop-filter: blur(14px);
       border-radius: 999px;
       padding: 8px 14px;
       font-size: 12px;
       font-weight: 600;
-      letter-spacing: 0.03em;
       color: var(--ink);
+      pointer-events: none;
     }
+    .esc-hint {
+      cursor: pointer;
+      pointer-events: auto;
+      color: var(--muted);
+      transition: color 0.15s, border-color 0.15s;
+    }
+    .esc-hint:hover { color: var(--ink); border-color: rgba(255,255,255,0.35); }
 
-    /* Start / Game Over */
+    /* Bottom-right next piece preview */
+    .preview-box {
+      position: fixed;
+      right: 18px;
+      bottom: 18px;
+      background: var(--glass);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(14px);
+      border-radius: 18px;
+      padding: 10px 14px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      z-index: 10;
+      pointer-events: none;
+    }
+    .preview-label {
+      font-size: 10px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--muted);
+      font-weight: 700;
+    }
+    #nextCanvas { width: 88px; height: 54px; display: block; }
+
+    /* Overlays */
     .overlay {
       position: fixed;
       inset: 0;
       display: flex;
       align-items: center;
       justify-content: center;
-      background: rgba(7, 11, 20, 0.56);
+      background: rgba(6, 10, 18, 0.62);
       backdrop-filter: blur(10px);
       z-index: 20;
       padding: 20px;
     }
     .overlay.hidden { display: none; }
     .card {
-      width: min(400px, 100%);
-      background: rgba(15, 23, 40, 0.88);
-      border: 1px solid var(--glass-border);
+      width: min(440px, 100%);
+      background: var(--glass-strong);
+      border: 1px solid var(--border);
       border-radius: 24px;
       padding: 28px 24px;
       text-align: center;
-      box-shadow: 0 24px 70px rgba(0, 0, 0, 0.55);
+      box-shadow: 0 28px 80px rgba(0, 0, 0, 0.6);
     }
     .eyebrow {
       font-size: 11px;
-      letter-spacing: 0.18em;
+      letter-spacing: 0.2em;
       text-transform: uppercase;
       color: var(--gold);
-      margin-bottom: 8px;
       font-weight: 700;
+      margin-bottom: 6px;
     }
-    .card h1 { margin: 0 0 10px; font-size: 32px; font-weight: 700; letter-spacing: -0.02em; }
-    .card p { margin: 0 0 22px; color: var(--muted); font-size: 14px; line-height: 1.6; }
+    .card h1 { margin: 0 0 8px; font-size: 32px; letter-spacing: -0.02em; }
+    .card p { margin: 0 0 20px; color: var(--muted); font-size: 13px; line-height: 1.55; }
+
+    .mode-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 18px;
+    }
+    .mode-btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--ink);
+      border-radius: 14px;
+      padding: 10px 8px;
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    .mode-btn strong { display: block; font-size: 13px; margin-bottom: 2px; }
+    .mode-btn span { display: block; font-size: 10px; color: var(--muted); }
+    .mode-btn.active {
+      border-color: var(--gold);
+      background: rgba(247, 201, 92, 0.14);
+    }
+
     .btn {
       appearance: none;
       border: 0;
@@ -124,89 +189,115 @@
       background: var(--gold);
       color: #111827;
       width: 100%;
-      transition: transform 0.1s ease, filter 0.15s ease;
+      transition: transform 0.1s, filter 0.15s;
     }
-    .btn:hover { filter: brightness(1.05); }
+    .btn:hover { filter: brightness(1.06); }
     .btn:active { transform: scale(0.98); }
-
-    /* Slank kontrollrad */
-    .touch-bar {
-      position: fixed;
-      bottom: 16px;
-      left: 50%;
-      transform: translateX(-50%);
-      width: min(520px, calc(100% - 28px));
-      display: grid;
-      grid-template-columns: 1.15fr 1fr 1fr 1fr 1.15fr;
-      gap: 8px;
-      z-index: 10;
-    }
-    .tbtn {
-      appearance: none;
-      border: 1px solid var(--glass-border);
-      background: var(--glass);
+    .btn.secondary {
+      background: rgba(255, 255, 255, 0.08);
       color: var(--ink);
-      border-radius: 999px;
-      padding: 11px 8px;
-      font-size: 14px;
-      font-weight: 600;
-      backdrop-filter: blur(14px);
-      touch-action: manipulation;
-      transition: transform 0.08s ease, background 0.12s ease;
-    }
-    .tbtn:active { background: rgba(255, 255, 255, 0.2); transform: translateY(1px); }
-    .tbtn.push {
-      color: var(--gold);
-      border-color: rgba(247, 201, 92, 0.35);
+      border: 1px solid var(--border);
+      margin-top: 8px;
     }
 
-    @media (max-width: 560px) {
-      .stats { gap: 10px; padding: 7px 13px; }
-      .stat { font-size: 10px; gap: 4px; }
-      .stat strong { font-size: 14px; }
-      .power-chip { padding: 7px 11px; font-size: 11px; }
+    /* Keybinding list */
+    .binds {
+      text-align: left;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin: 14px 0 18px;
+    }
+    .bind-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 7px 10px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.07);
+      font-size: 13px;
+    }
+    .bind-btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: rgba(15, 23, 42, 0.9);
+      color: var(--gold);
+      border-radius: 8px;
+      padding: 4px 10px;
+      font-size: 12px;
+      font-weight: 700;
+      min-width: 96px;
+      cursor: pointer;
+    }
+    .bind-btn.listening {
+      border-color: var(--teal);
+      color: var(--teal);
+    }
+    .muted-note {
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 10px;
     }
   </style>
 </head>
 <body>
   <div class="hud">
     <div class="stats">
-      <div class="stat">Höjd<strong id="hudHeight">0.0 m</strong></div>
+      <div class="stat mode">Mode<strong id="hudMode">Normal</strong></div>
       <div class="divider"></div>
-      <div class="stat">Bitar<strong id="hudCount">0</strong></div>
+      <div class="stat">Height<strong id="hudHeight">0.0 m</strong></div>
       <div class="divider"></div>
-      <div class="stat best">Rekord<strong id="hudBest">0.0 m</strong></div>
+      <div class="stat">Pieces<strong id="hudCount">0</strong></div>
+      <div class="divider"></div>
+      <div class="stat best">Best<strong id="hudBest">0.0 m</strong></div>
     </div>
-    <div class="power-chip" id="hudPower">Normal</div>
+    <div class="right-hud">
+      <div class="chip" id="hudPower">Normal</div>
+      <button class="chip esc-hint" id="btnMenu" type="button">Esc · Controls</button>
+    </div>
   </div>
 
   <canvas id="game"></canvas>
 
-  <div class="touch-bar">
-    <button class="tbtn push" id="btnPushL" title="Snabb push vänster">« Push</button>
-    <button class="tbtn" id="btnLeft">←</button>
-    <button class="tbtn" id="btnRot">↻</button>
-    <button class="tbtn" id="btnRight">→</button>
-    <button class="tbtn push" id="btnPushR" title="Snabb push höger">Push »</button>
+  <div class="preview-box">
+    <div class="preview-label">Next</div>
+    <canvas id="nextCanvas" width="176" height="108"></canvas>
   </div>
 
+  <!-- Start / Game Over Overlay -->
   <div class="overlay" id="overlay">
     <div class="card">
-      <div class="eyebrow">Fysik-pussel</div>
+      <div class="eyebrow">Nordic Balance Tower</div>
       <h1 id="ovTitle">Pontiak</h1>
-      <p id="ovText">
-        Stapla bitar med olika material och vikt. Flytta med <strong>← / →</strong>, pusha med
-        <strong>Shift + ←/→</strong> eller knapparna, rotera med <strong>↑ / R</strong> och droppa snabbare med <strong>↓ / Space</strong>.
-      </p>
-      <button class="btn" id="btnStart">Spela</button>
+      <p id="ovText">Choose your platform and stack as high as you can to beat your personal record. Press <strong>Esc</strong> anytime to pause or customize keybindings.</p>
+      <div class="mode-row" id="modeRow">
+        <button class="mode-btn" data-mode="easy"><strong>Easy</strong><span>Wide + bumpers</span></button>
+        <button class="mode-btn active" data-mode="normal"><strong>Normal</strong><span>Classic cliff</span></button>
+        <button class="mode-btn" data-mode="hard"><strong>Hard</strong><span>Narrow ledge</span></button>
+      </div>
+      <button class="btn" id="btnStart">Play</button>
+      <div class="muted-note">No clutter, no on-screen movement buttons — press <strong>Esc</strong> for keybindings.</div>
+    </div>
+  </div>
+
+  <!-- Pause / Keybindings Overlay -->
+  <div class="overlay hidden" id="pauseOverlay">
+    <div class="card">
+      <div class="eyebrow">Paused</div>
+      <h1>Controls & Settings</h1>
+      <div class="binds" id="bindsList"></div>
+      <button class="btn" id="btnResume">Resume</button>
+      <button class="btn secondary" id="btnRestart">Restart Run</button>
+      <button class="btn secondary" id="btnResetBinds">Reset Keybindings</button>
     </div>
   </div>
 
   <script>
     const { Engine, World, Bodies, Body, Events, Collision, SAT } = Matter;
 
-    function bodiesCollide(bodyA, bodyB) {
-      const pair = Collision ? Collision.collides(bodyA, bodyB) : SAT.collides(bodyA, bodyB);
+    function bodiesCollide(a, b) {
+      const pair = Collision ? Collision.collides(a, b) : SAT.collides(a, b);
       return Boolean(pair && pair.collided);
     }
 
@@ -228,138 +319,279 @@
 
     const canvas = document.getElementById("game");
     const ctx = canvas.getContext("2d");
+    const nextCanvas = document.getElementById("nextCanvas");
+    const nextCtx = nextCanvas.getContext("2d");
 
+    const hudMode = document.getElementById("hudMode");
     const hudHeight = document.getElementById("hudHeight");
     const hudCount = document.getElementById("hudCount");
     const hudBest = document.getElementById("hudBest");
     const hudPower = document.getElementById("hudPower");
+
     const overlay = document.getElementById("overlay");
+    const pauseOverlay = document.getElementById("pauseOverlay");
     const ovTitle = document.getElementById("ovTitle");
     const ovText = document.getElementById("ovText");
     const btnStart = document.getElementById("btnStart");
+    const btnResume = document.getElementById("btnResume");
+    const btnRestart = document.getElementById("btnRestart");
+    const btnResetBinds = document.getElementById("btnResetBinds");
+    const btnMenu = document.getElementById("btnMenu");
+    const bindsList = document.getElementById("bindsList");
 
-    const STORAGE_KEY = "pontiak_best_v4";
-    let bestMeters = Number(localStorage.getItem(STORAGE_KEY) || 0);
-    hudBest.textContent = `${bestMeters.toFixed(1)} m`;
+    // --- Modes (different starting platforms) ---
+    const MODES = {
+      easy: {
+        label: "Easy",
+        platformW: 432,
+        platformH: 44,
+        bumpers: true,
+        fallBase: 1.45,
+        slope: 0
+      },
+      normal: {
+        label: "Normal",
+        platformW: 336,
+        platformH: 42,
+        bumpers: false,
+        fallBase: 1.7,
+        slope: 0
+      },
+      hard: {
+        label: "Hard",
+        platformW: 240,
+        platformH: 40,
+        bumpers: false,
+        fallBase: 2.0,
+        slope: 0.035 // slight natural tilt on the rocky ledge
+      }
+    };
 
-    let audioCtx = null;
-    function playTone(freq = 320, duration = 0.08, type = "triangle", gainVal = 0.07) {
+    let currentMode = "normal";
+    function bestKey(mode) { return `pontiak_best_${mode}_v1`; }
+    function getBest(mode) { return Number(localStorage.getItem(bestKey(mode)) || 0); }
+    function setBest(mode, val) { localStorage.setItem(bestKey(mode), val.toFixed(1)); }
+
+    // --- Customizable Keybindings ---
+    const BINDS_KEY = "pontiak_keybinds_v1";
+    const DEFAULT_BINDS = {
+      left: "ArrowLeft",
+      right: "ArrowRight",
+      pushLeft: "KeyA",
+      pushRight: "KeyD",
+      rotate: "ArrowUp",
+      softDrop: "ArrowDown",
+      hardDrop: "Space"
+    };
+    const BIND_LABELS = {
+      left: "Move Left (1.0)",
+      right: "Move Right (1.0)",
+      pushLeft: "Power Push Left (1.5)",
+      pushRight: "Power Push Right (1.5)",
+      rotate: "Rotate Piece",
+      softDrop: "Soft Drop (Hold)",
+      hardDrop: "Force Drop (Slam)"
+    };
+
+    let keybinds = loadBinds();
+    let listeningAction = null;
+
+    function loadBinds() {
       try {
-        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-        if (audioCtx.state === "suspended") audioCtx.resume();
-        const osc = audioCtx.createOscillator();
-        const gain = audioCtx.createGain();
-        osc.type = type;
-        osc.frequency.value = freq;
-        gain.gain.setValueAtTime(gainVal, audioCtx.currentTime);
-        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+        const saved = JSON.parse(localStorage.getItem(BINDS_KEY) || "{}");
+        return { ...DEFAULT_BINDS, ...saved };
+      } catch (_) {
+        return { ...DEFAULT_BINDS };
+      }
+    }
+    function saveBinds() {
+      localStorage.setItem(BINDS_KEY, JSON.stringify(keybinds));
+    }
+    function formatCode(code) {
+      if (code === "Space") return "Space";
+      if (code.startsWith("Arrow")) return code.replace("Arrow", "") + " Arrow";
+      if (code.startsWith("Key")) return code.replace("Key", "");
+      if (code.startsWith("Digit")) return code.replace("Digit", "");
+      return code;
+    }
+    function renderBindsUI() {
+      bindsList.innerHTML = "";
+      for (const action of Object.keys(DEFAULT_BINDS)) {
+        const row = document.createElement("div");
+        row.className = "bind-row";
+        const label = document.createElement("span");
+        label.textContent = BIND_LABELS[action];
+        const btn = document.createElement("button");
+        btn.className = "bind-btn" + (listeningAction === action ? " listening" : "");
+        btn.textContent = listeningAction === action ? "Press key..." : formatCode(keybinds[action]);
+        btn.addEventListener("click", () => {
+          listeningAction = listeningAction === action ? null : action;
+          renderBindsUI();
+        });
+        row.appendChild(label);
+        row.appendChild(btn);
+        bindsList.appendChild(row);
+      }
+    }
+
+    // --- Playful Web Audio Synth ---
+    let audioCtx = null;
+    function ensureAudio() {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === "suspended") audioCtx.resume();
+      return audioCtx;
+    }
+    function playMoveThump() {
+      try {
+        const ac = ensureAudio();
+        const t = ac.currentTime;
+        const osc = ac.createOscillator();
+        const gain = ac.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(165, t);
+        osc.frequency.exponentialRampToValueAtTime(75, t + 0.055);
+        gain.gain.setValueAtTime(0.09, t);
+        gain.gain.exponentialRampToValueAtTime(0.001, t + 0.06);
         osc.connect(gain);
-        gain.connect(audioCtx.destination);
-        osc.start();
-        osc.stop(audioCtx.currentTime + duration);
+        gain.connect(ac.destination);
+        osc.start(t);
+        osc.stop(t + 0.065);
+      } catch (_) {}
+    }
+    function playGoofyPush(dir = 1) {
+      try {
+        const ac = ensureAudio();
+        const t = ac.currentTime;
+        const osc = ac.createOscillator();
+        const gain = ac.createGain();
+        osc.type = "triangle";
+        const startF = dir > 0 ? 230 : 210;
+        osc.frequency.setValueAtTime(startF, t);
+        osc.frequency.exponentialRampToValueAtTime(520, t + 0.065);
+        osc.frequency.exponentialRampToValueAtTime(290, t + 0.14);
+        gain.gain.setValueAtTime(0.11, t);
+        gain.gain.exponentialRampToValueAtTime(0.001, t + 0.15);
+        osc.connect(gain);
+        gain.connect(ac.destination);
+        osc.start(t);
+        osc.stop(t + 0.16);
+      } catch (_) {}
+    }
+    function playRotateBlip() {
+      try {
+        const ac = ensureAudio();
+        const t = ac.currentTime;
+        const osc = ac.createOscillator();
+        const gain = ac.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(420, t);
+        osc.frequency.exponentialRampToValueAtTime(560, t + 0.045);
+        gain.gain.setValueAtTime(0.05, t);
+        gain.gain.exponentialRampToValueAtTime(0.001, t + 0.05);
+        osc.connect(gain);
+        gain.connect(ac.destination);
+        osc.start(t);
+        osc.stop(t + 0.055);
+      } catch (_) {}
+    }
+    function playLandSound(powerId, isHardDrop = false) {
+      try {
+        const ac = ensureAudio();
+        const t = ac.currentTime;
+        const osc = ac.createOscillator();
+        const gain = ac.createGain();
+        if (powerId === "heavy") {
+          osc.type = "sawtooth";
+          osc.frequency.setValueAtTime(120, t);
+          osc.frequency.exponentialRampToValueAtTime(42, t + 0.18);
+          gain.gain.setValueAtTime(isHardDrop ? 0.16 : 0.12, t);
+          gain.gain.exponentialRampToValueAtTime(0.001, t + 0.19);
+        } else if (powerId === "glue") {
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(280, t);
+          osc.frequency.exponentialRampToValueAtTime(140, t + 0.09);
+          gain.gain.setValueAtTime(0.11, t);
+          gain.gain.exponentialRampToValueAtTime(0.001, t + 0.1);
+        } else {
+          osc.type = "triangle";
+          const base = isHardDrop ? 190 : 240;
+          osc.frequency.setValueAtTime(base, t);
+          osc.frequency.exponentialRampToValueAtTime(88, t + 0.11);
+          gain.gain.setValueAtTime(isHardDrop ? 0.14 : 0.095, t);
+          gain.gain.exponentialRampToValueAtTime(0.001, t + 0.12);
+        }
+        osc.connect(gain);
+        gain.connect(ac.destination);
+        osc.start(t);
+        osc.stop(t + 0.2);
       } catch (_) {}
     }
 
-    // Proceduriella texturer (skapade en gång i minnet)
+    // --- Material Textures ---
     function makePattern(drawFn, size = 64) {
       const c = document.createElement("canvas");
-      c.width = size;
-      c.height = size;
-      const pctx = c.getContext("2d");
-      drawFn(pctx, size);
+      c.width = size; c.height = size;
+      drawFn(c.getContext("2d"), size);
       return ctx.createPattern(c, "repeat");
     }
-
     const PATTERNS = {
       wood: makePattern((p, s) => {
-        p.fillStyle = "#c97a4b";
-        p.fillRect(0, 0, s, s);
-        p.strokeStyle = "rgba(76, 34, 12, 0.24)";
-        p.lineWidth = 2;
+        p.fillStyle = "#c27646"; p.fillRect(0, 0, s, s);
+        p.strokeStyle = "rgba(68, 30, 10, 0.28)"; p.lineWidth = 2;
         for (let y = 4; y < s; y += 9) {
-          p.beginPath();
-          p.moveTo(0, y);
+          p.beginPath(); p.moveTo(0, y);
           p.bezierCurveTo(s * 0.33, y + 3, s * 0.66, y - 3, s, y);
           p.stroke();
         }
       }, 64),
       ceramic: makePattern((p, s) => {
-        p.fillStyle = "#38a39d";
-        p.fillRect(0, 0, s, s);
-        p.strokeStyle = "rgba(255,255,255,0.14)";
-        p.lineWidth = 1;
-        p.strokeRect(1, 1, s - 2, s - 2);
-        p.fillStyle = "rgba(255,255,255,0.07)";
-        p.fillRect(0, 0, s / 2, s / 2);
+        p.fillStyle = "#3ba39d"; p.fillRect(0, 0, s, s);
+        p.strokeStyle = "rgba(255,255,255,0.16)"; p.strokeRect(1, 1, s - 2, s - 2);
+        p.fillStyle = "rgba(255,255,255,0.08)"; p.fillRect(0, 0, s / 2, s / 2);
       }, 32),
       sandstone: makePattern((p, s) => {
-        p.fillStyle = "#d9a441";
-        p.fillRect(0, 0, s, s);
+        p.fillStyle = "#d9a441"; p.fillRect(0, 0, s, s);
         for (let i = 0; i < 120; i++) {
-          const x = (i * 37) % s;
-          const y = (i * 53) % s;
-          p.fillStyle = i % 2 === 0 ? "rgba(255,250,235,0.16)" : "rgba(92,58,12,0.16)";
-          p.fillRect(x, y, 2, 2);
+          p.fillStyle = i % 2 === 0 ? "rgba(255,250,235,0.16)" : "rgba(92,58,12,0.18)";
+          p.fillRect((i * 37) % s, (i * 53) % s, 2, 2);
         }
       }, 64),
       slate: makePattern((p, s) => {
-        p.fillStyle = "#7c63c9";
-        p.fillRect(0, 0, s, s);
-        p.strokeStyle = "rgba(255,255,255,0.12)";
-        p.lineWidth = 1.5;
-        p.beginPath();
-        p.moveTo(0, s * 0.5);
-        p.lineTo(s, s * 0.42);
-        p.stroke();
+        p.fillStyle = "#7a63c4"; p.fillRect(0, 0, s, s);
+        p.strokeStyle = "rgba(255,255,255,0.14)"; p.lineWidth = 1.5;
+        p.beginPath(); p.moveTo(0, s * 0.5); p.lineTo(s, s * 0.42); p.stroke();
       }, 64),
       glass: makePattern((p, s) => {
-        p.fillStyle = "#489fd9";
-        p.fillRect(0, 0, s, s);
-        p.strokeStyle = "rgba(255,255,255,0.22)";
-        p.lineWidth = 2;
-        p.beginPath();
-        p.moveTo(-10, s);
-        p.lineTo(s, -10);
-        p.moveTo(10, s + 20);
-        p.lineTo(s + 20, 10);
-        p.stroke();
+        p.fillStyle = "#4a9fd6"; p.fillRect(0, 0, s, s);
+        p.strokeStyle = "rgba(255,255,255,0.24)"; p.lineWidth = 2;
+        p.beginPath(); p.moveTo(-10, s); p.lineTo(s, -10); p.moveTo(10, s + 20); p.lineTo(s + 20, 10); p.stroke();
       }, 48),
       glue: makePattern((p, s) => {
-        p.fillStyle = "#e64994";
-        p.fillRect(0, 0, s, s);
-        p.fillStyle = "rgba(255,235,246,0.22)";
+        p.fillStyle = "#e64994"; p.fillRect(0, 0, s, s);
+        p.fillStyle = "rgba(255,235,246,0.24)";
         for (let i = 0; i < 8; i++) {
-          p.beginPath();
-          p.arc((i * 19) % s, (i * 29) % s, 4 + (i % 3), 0, Math.PI * 2);
-          p.fill();
+          p.beginPath(); p.arc((i * 19) % s, (i * 29) % s, 4 + (i % 3), 0, Math.PI * 2); p.fill();
         }
       }, 64),
       mini: makePattern((p, s) => {
-        p.fillStyle = "#22a7e5";
-        p.fillRect(0, 0, s, s);
+        p.fillStyle = "#22a7e5"; p.fillRect(0, 0, s, s);
         p.strokeStyle = "rgba(255,255,255,0.3)";
-        p.beginPath();
-        p.moveTo(0, 0); p.lineTo(s, s);
-        p.moveTo(s, 0); p.lineTo(0, s);
-        p.stroke();
+        p.beginPath(); p.moveTo(0, 0); p.lineTo(s, s); p.moveTo(s, 0); p.lineTo(0, s); p.stroke();
       }, 32),
       tungsten: makePattern((p, s) => {
-        p.fillStyle = "#64748b";
-        p.fillRect(0, 0, s, s);
-        p.strokeStyle = "rgba(255,255,255,0.13)";
-        for (let y = 0; y < s; y += 3) {
-          p.beginPath(); p.moveTo(0, y); p.lineTo(s, y); p.stroke();
-        }
+        p.fillStyle = "#64748b"; p.fillRect(0, 0, s, s);
+        p.strokeStyle = "rgba(255,255,255,0.14)";
+        for (let y = 0; y < s; y += 3) { p.beginPath(); p.moveTo(0, y); p.lineTo(s, y); p.stroke(); }
       }, 48)
     };
 
     const WORLD_WIDTH = 1000;
     const PLATFORM_Y = 760;
-    const PLATFORM_W = 330;
-    const PLATFORM_H = 42;
-    const STEP_X = 48;
-    const PUSH_X = 120;
-    const FALL_SPEED_BASE = 1.65;
+    const GRID_CELL = 48;
+    const STEP_CELLS = 1.0;
+    const PUSH_CELLS = 1.5;
+    const MAX_GRID_OFFSET = 5.5;
+    const PUSH_COOLDOWN_MS = 180;
     const DROP_ZONE_Y = 120;
     const FAIL_Y = 1030;
 
@@ -373,44 +605,39 @@
 
     const POWERS = [
       { id: "normal", label: "Normal", tex: null, accent: null, density: 0.0022 },
-      { id: "glue", label: "Superlim", tex: "glue", accent: "#fbcfe8", density: 0.0026 },
-      { id: "mini", label: "Minibit", tex: "mini", accent: "#e0f2fe", density: 0.0020 },
+      { id: "glue", label: "Superglue", tex: "glue", accent: "#fbcfe8", density: 0.0026 },
+      { id: "mini", label: "Mini", tex: "mini", accent: "#e0f2fe", density: 0.0020 },
       { id: "heavy", label: "Tungsten", tex: "tungsten", accent: "#e2e8f0", density: 0.0085 }
     ];
 
-    const clouds = Array.from({ length: 9 }, (_, i) => ({
-      x: (i * 175) % 1300,
-      y: 130 + (i % 4) * 150,
-      w: 130 + (i % 3) * 65,
-      speed: 0.12 + (i % 3) * 0.06,
-      alpha: 0.07 + (i % 3) * 0.035
+    const stars = Array.from({ length: 95 }, (_, i) => ({
+      x: (i * 173) % 1000, y: (i * 97) % 620, r: 0.7 + (i % 3) * 0.65, twinkle: i * 0.7
+    }));
+    const clouds = Array.from({ length: 8 }, (_, i) => ({
+      x: (i * 185) % 1300, y: 140 + (i % 4) * 145, w: 130 + (i % 3) * 60, speed: 0.12 + (i % 3) * 0.06, alpha: 0.08 + (i % 3) * 0.03
     }));
 
-    const birds = Array.from({ length: 5 }, (_, i) => ({
-      x: i * 240,
-      y: 360 + (i % 3) * 48,
-      speed: 0.45 + (i % 2) * 0.2,
-      phase: i * 1.4
-    }));
+    function buildRidge(count, baseY, amp, seed) {
+      const pts = [];
+      for (let i = 0; i <= count; i++) {
+        const n = Math.sin(i * 1.7 + seed) * 0.55 + Math.cos(i * 3.1 - seed * 0.7) * 0.45;
+        pts.push({ x: i / count, y: baseY - Math.abs(n) * amp });
+      }
+      return pts;
+    }
+    const farRidge = buildRidge(18, 0.76, 0.19, 1.1);
+    const midRidge = buildRidge(22, 0.84, 0.13, 2.7);
 
-    const stars = Array.from({ length: 85 }, (_, i) => ({
-      x: (i * 173) % 1000,
-      y: (i * 97) % 620,
-      r: 0.7 + (i % 3) * 0.65,
-      twinkle: i * 0.7
-    }));
-
-    let engine, world, platform;
-    let placedPieces = [];
-    let particles = [];
-    let activePiece = null;
+    let engine, world, platform, bumpers = [];
+    let placedPieces = [], particles = [];
+    let activePiece = null, nextSpec = null;
     let pieceCounter = 0;
-    let running = false;
-    let cameraY = 0;
-    let shake = 0;
-    let lastTapTime = 0;
-    let spawnTimer = null;
-    let tick = 0;
+    let running = false, paused = false;
+    let cameraY = 0, shake = 0, auroraBoost = 0;
+    let pointerParallaxX = 0, pointerParallaxY = 0;
+    let spawnTimer = null, tick = 0;
+
+    function gridToWorldX(gridX) { return WORLD_WIDTH / 2 + gridX * GRID_CELL; }
 
     function resize() {
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -421,20 +648,63 @@
     window.addEventListener("resize", resize);
     resize();
 
+    window.addEventListener("pointermove", (e) => {
+      const nx = (e.clientX / Math.max(1, window.innerWidth)) * 2 - 1;
+      const ny = (e.clientY / Math.max(1, window.innerHeight)) * 2 - 1;
+      pointerParallaxX += (nx - pointerParallaxX) * 0.12;
+      pointerParallaxY += (ny - pointerParallaxY) * 0.12;
+    }, { passive: true });
+
     function spawnParticles(x, y, color, count = 14) {
       for (let i = 0; i < count; i++) {
         const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.5;
-        const speed = 1.6 + Math.random() * 4.2;
+        const speed = 1.6 + Math.random() * 4.5;
         particles.push({
           x, y,
           vx: Math.cos(angle) * speed,
-          vy: Math.sin(angle) * speed - 1.4,
+          vy: Math.sin(angle) * speed - 1.5,
           life: 1,
-          decay: 0.03 + Math.random() * 0.024,
+          decay: 0.03 + Math.random() * 0.025,
           size: 2.5 + Math.random() * 4.5,
           color
         });
       }
+    }
+
+    function pickSpec() {
+      const def = PIECE_DEFS[Math.floor(Math.random() * PIECE_DEFS.length)];
+      let power = POWERS[0];
+      if ((pieceCounter + 1) > 1 && (pieceCounter + 1) % 4 === 0) {
+        const pool = POWERS.slice(1);
+        power = pool[Math.floor(Math.random() * pool.length)];
+      }
+      return { def, power };
+    }
+
+    function drawNextPreview() {
+      nextCtx.clearRect(0, 0, nextCanvas.width, nextCanvas.height);
+      if (!nextSpec) return;
+      const probe = createCompoundBody(nextSpec.def, 88, 54, 0, nextSpec.power, true);
+      const scale = 0.52;
+      nextCtx.save();
+      nextCtx.translate(88, 54);
+      nextCtx.scale(scale, scale);
+      nextCtx.translate(-88, -54);
+      const parts = probe.parts.length > 1 ? probe.parts.slice(1) : [probe];
+      const pat = PATTERNS[probe.gameMeta.tex] || PATTERNS.wood;
+      for (const part of parts) {
+        nextCtx.beginPath();
+        const verts = part.vertices;
+        nextCtx.moveTo(verts[0].x, verts[0].y);
+        for (let i = 1; i < verts.length; i++) nextCtx.lineTo(verts[i].x, verts[i].y);
+        nextCtx.closePath();
+        nextCtx.fillStyle = pat;
+        nextCtx.fill();
+        nextCtx.lineWidth = 3;
+        nextCtx.strokeStyle = "rgba(10, 15, 28, 0.72)";
+        nextCtx.stroke();
+      }
+      nextCtx.restore();
     }
 
     function createCompoundBody(def, x, y, angle, power, isSensor = false) {
@@ -443,11 +713,10 @@
       const accent = power.accent || def.accent;
       const opts = {
         density: power.density,
-        friction: power.id === "glue" ? 1.0 : 0.68,
-        restitution: power.id === "glue" ? 0.0 : 0.14,
+        friction: power.id === "glue" ? 1.0 : 0.7,
+        restitution: power.id === "glue" ? 0.0 : 0.12,
         isSensor
       };
-
       let body;
       if (def.kind === "rect" || def.kind === "bar") {
         body = Bodies.rectangle(x, y, def.w * scale, def.h * scale, { ...opts, chamfer: { radius: 10 } });
@@ -462,58 +731,58 @@
         const p2 = Bodies.rectangle(x, y + u * 0.35, u * 0.88, u * 1.35, { chamfer: { radius: 7 } });
         body = Body.create({ parts: [p1, p2], ...opts });
       }
-
       Body.setAngle(body, angle);
-      body.gameMeta = {
-        tex,
-        accent,
-        powerId: power.id,
-        blinkOffset: Math.random() * 120,
-        settledAt: 0
-      };
+      body.gameMeta = { tex, accent, powerId: power.id, blinkOffset: Math.random() * 120, settledAt: 0 };
       return body;
     }
 
     function resetGame() {
       if (spawnTimer) { clearTimeout(spawnTimer); spawnTimer = null; }
+      const cfg = MODES[currentMode];
       engine = Engine.create({ gravity: { x: 0, y: 0.95 } });
       world = engine.world;
       placedPieces = [];
       particles = [];
+      bumpers = [];
       activePiece = null;
       pieceCounter = 0;
       cameraY = 0;
       shake = 0;
+      auroraBoost = 0;
+      paused = false;
 
-      platform = Bodies.rectangle(WORLD_WIDTH / 2, PLATFORM_Y, PLATFORM_W, PLATFORM_H, {
-        isStatic: true, friction: 0.88, restitution: 0.06, chamfer: { radius: 12 }
+      platform = Bodies.rectangle(WORLD_WIDTH / 2, PLATFORM_Y, cfg.platformW, cfg.platformH, {
+        isStatic: true, friction: 0.9, restitution: 0.05, chamfer: { radius: 12 }
       });
+      if (cfg.slope) Body.setAngle(platform, cfg.slope);
       World.add(world, platform);
+
+      if (cfg.bumpers) {
+        const bL = Bodies.rectangle(WORLD_WIDTH / 2 - cfg.platformW / 2 + 10, PLATFORM_Y - 26, 20, 42, { isStatic: true, chamfer: { radius: 6 } });
+        const bR = Bodies.rectangle(WORLD_WIDTH / 2 + cfg.platformW / 2 - 10, PLATFORM_Y - 26, 20, 42, { isStatic: true, chamfer: { radius: 6 } });
+        bumpers = [bL, bR];
+        World.add(world, bumpers);
+      }
 
       Events.on(engine, "collisionStart", (event) => {
         if (!activePiece || activePiece.locked) return;
         for (const pair of event.pairs) {
           if (pair.bodyA === activePiece.body || pair.bodyB === activePiece.body) {
-            lockActivePiece();
+            lockActivePiece(false);
             break;
           }
         }
       });
 
+      hudMode.textContent = cfg.label;
+      hudBest.textContent = `${getBest(currentMode).toFixed(1)} m`;
+      nextSpec = pickSpec();
       spawnNextPiece();
       updateHud();
     }
 
-    function pickPower() {
-      if (pieceCounter > 0 && pieceCounter % 4 === 0) {
-        const pool = POWERS.slice(1);
-        return pool[Math.floor(Math.random() * pool.length)];
-      }
-      return POWERS[0];
-    }
-
     function getTowerTopY() {
-      let minY = PLATFORM_Y - PLATFORM_H / 2;
+      let minY = PLATFORM_Y - MODES[currentMode].platformH / 2;
       for (const b of placedPieces) {
         if (b.bounds.min.y < minY) minY = b.bounds.min.y;
       }
@@ -522,30 +791,80 @@
 
     function spawnNextPiece() {
       pieceCounter += 1;
-      const def = PIECE_DEFS[Math.floor(Math.random() * PIECE_DEFS.length)];
-      const power = pickPower();
+      const spec = nextSpec || pickSpec();
+      nextSpec = pickSpec();
+      drawNextPreview();
+
       const topY = getTowerTopY();
       const spawnY = Math.min(DROP_ZONE_Y, topY - 250);
-      const startX = WORLD_WIDTH / 2 + ((Math.random() - 0.5) * 50);
+      const startX = gridToWorldX(0);
 
-      const body = createCompoundBody(def, startX, spawnY, 0, power, false);
+      const body = createCompoundBody(spec.def, startX, spawnY, 0, spec.power, false);
       Body.setStatic(body, true);
       World.add(world, body);
 
       activePiece = {
-        def, power, body,
-        x: startX, y: spawnY, angle: 0,
-        fastDrop: false, locked: false, pushCooldown: 0
+        def: spec.def, power: spec.power, body,
+        gridX: 0, x: startX, y: spawnY, angle: 0,
+        fastDrop: false, locked: false, lastPushAt: 0
       };
-      hudPower.textContent = power.label;
+      hudPower.textContent = spec.power.label;
     }
 
-    function lockActivePiece() {
+    function syncActivePieceToGrid(impulseX = 0) {
+      if (!activePiece || activePiece.locked) return;
+      activePiece.x = gridToWorldX(activePiece.gridX);
+      Body.setPosition(activePiece.body, { x: activePiece.x, y: activePiece.y });
+      Body.setVelocity(activePiece.body, { x: impulseX, y: 0 });
+      Body.setAngularVelocity(activePiece.body, 0);
+    }
+
+    function stepMove(dir) {
+      if (!running || paused || !activePiece || activePiece.locked) return;
+      const nextGrid = Math.max(-MAX_GRID_OFFSET, Math.min(MAX_GRID_OFFSET, activePiece.gridX + dir * STEP_CELLS));
+      if (nextGrid === activePiece.gridX) return;
+      activePiece.gridX = nextGrid;
+      syncActivePieceToGrid(0);
+      playMoveThump();
+    }
+
+    function pushPiece(dir) {
+      if (!running || paused || !activePiece || activePiece.locked) return;
+      const now = performance.now();
+      if (now - activePiece.lastPushAt < PUSH_COOLDOWN_MS) return;
+      const nextGrid = Math.max(-MAX_GRID_OFFSET, Math.min(MAX_GRID_OFFSET, activePiece.gridX + dir * PUSH_CELLS));
+      if (nextGrid === activePiece.gridX) return;
+      activePiece.gridX = nextGrid;
+      activePiece.lastPushAt = now;
+      syncActivePieceToGrid(dir * 1.1);
+      auroraBoost = Math.min(1, auroraBoost + 0.35);
+      spawnParticles(activePiece.x - dir * 24, activePiece.y, "#f7c95c", 8);
+      playGoofyPush(dir);
+    }
+
+    function rotatePiece() {
+      if (!running || paused || !activePiece || activePiece.locked) return;
+      activePiece.angle += Math.PI / 2;
+      Body.setAngle(activePiece.body, activePiece.angle);
+      playRotateBlip();
+    }
+
+    function hardDrop() {
+      if (!running || paused || !activePiece || activePiece.locked) return;
+      const ghostY = computeGhostY();
+      if (ghostY !== null) {
+        activePiece.y = ghostY;
+        Body.setPosition(activePiece.body, { x: activePiece.x, y: activePiece.y });
+      }
+      lockActivePiece(true);
+    }
+
+    function lockActivePiece(isHardDrop = false) {
       if (!activePiece || activePiece.locked) return;
       activePiece.locked = true;
       const b = activePiece.body;
       Body.setStatic(b, false);
-      Body.setVelocity(b, { x: 0, y: 1.6 });
+      Body.setVelocity(b, { x: 0, y: isHardDrop ? 6.5 : 1.6 });
 
       if (activePiece.power.id === "glue") {
         Body.setAngularVelocity(b, 0);
@@ -556,76 +875,64 @@
       placedPieces.push(b);
 
       const isHeavy = activePiece.power.id === "heavy";
-      shake = Math.max(shake, isHeavy ? 10 : 4.5);
-      spawnParticles(b.position.x, b.bounds.max.y - 4, b.gameMeta.accent || "#f7c95c", isHeavy ? 18 : 10);
-      playTone(isHeavy ? 140 : 250 + Math.min(placedPieces.length * 14, 320), 0.1, isHeavy ? "sawtooth" : "triangle", 0.08);
+      shake = Math.max(shake, isHardDrop ? 12 : (isHeavy ? 10 : 4.5));
+      auroraBoost = Math.min(1, auroraBoost + (isHeavy || isHardDrop ? 0.5 : 0.2));
+      spawnParticles(b.position.x, b.bounds.max.y - 4, b.gameMeta.accent || "#f7c95c", isHardDrop ? 20 : 12);
+      playLandSound(activePiece.power.id, isHardDrop);
 
       activePiece = null;
       spawnTimer = setTimeout(() => {
-        if (running && !activePiece) spawnNextPiece();
-      }, 240);
-    }
-
-    function stepMove(dir) {
-      if (!running || !activePiece || activePiece.locked) return;
-      const minX = WORLD_WIDTH / 2 - PLATFORM_W * 1.15;
-      const maxX = WORLD_WIDTH / 2 + PLATFORM_W * 1.15;
-      activePiece.x = Math.max(minX, Math.min(maxX, activePiece.x + dir * STEP_X));
-      Body.setPosition(activePiece.body, { x: activePiece.x, y: activePiece.y });
-      playTone(460, 0.035, "sine", 0.035);
-    }
-
-    function pushPiece(dir) {
-      if (!running || !activePiece || activePiece.locked || activePiece.pushCooldown > 0) return;
-      const minX = WORLD_WIDTH / 2 - PLATFORM_W * 1.3;
-      const maxX = WORLD_WIDTH / 2 + PLATFORM_W * 1.3;
-      activePiece.x = Math.max(minX, Math.min(maxX, activePiece.x + dir * PUSH_X));
-      activePiece.pushCooldown = 12;
-      Body.setPosition(activePiece.body, { x: activePiece.x, y: activePiece.y });
-      spawnParticles(activePiece.x - dir * 28, activePiece.y, "#f7c95c", 6);
-      playTone(620, 0.06, "sawtooth", 0.045);
-    }
-
-    function rotatePiece() {
-      if (!running || !activePiece || activePiece.locked) return;
-      activePiece.angle += Math.PI / 2;
-      Body.setAngle(activePiece.body, activePiece.angle);
-      playTone(540, 0.04, "triangle", 0.045);
+        if (running && !paused && !activePiece) spawnNextPiece();
+      }, isHardDrop ? 150 : 240);
     }
 
     function computeGhostY() {
       if (!activePiece || activePiece.locked) return null;
-      const obstacles = [platform, ...placedPieces];
+      const obstacles = [platform, ...bumpers, ...placedPieces];
       const startY = activePiece.y;
       const maxScan = PLATFORM_Y + 80;
       for (let testY = startY + 6; testY < maxScan; testY += 6) {
         const probe = createCompoundBody(activePiece.def, activePiece.x, testY, activePiece.angle, activePiece.power, true);
         if (obstacles.some((obs) => bodiesCollide(probe, obs))) return testY - 6;
       }
-      return PLATFORM_Y - PLATFORM_H / 2 - 20;
+      return PLATFORM_Y - MODES[currentMode].platformH / 2 - 20;
     }
 
     function updateHud() {
       const topY = getTowerTopY();
-      const heightMeters = Math.max(0, (PLATFORM_Y - PLATFORM_H / 2 - topY) / 42);
+      const heightMeters = Math.max(0, (PLATFORM_Y - MODES[currentMode].platformH / 2 - topY) / 42);
       hudHeight.textContent = `${heightMeters.toFixed(1)} m`;
       hudCount.textContent = String(placedPieces.length);
-      if (heightMeters > bestMeters) {
-        bestMeters = heightMeters;
-        localStorage.setItem(STORAGE_KEY, bestMeters.toFixed(1));
-        hudBest.textContent = `${bestMeters.toFixed(1)} m`;
+      const best = getBest(currentMode);
+      if (heightMeters > best) {
+        setBest(currentMode, heightMeters);
+        hudBest.textContent = `${heightMeters.toFixed(1)} m`;
+      }
+    }
+
+    function togglePause() {
+      if (!running) return;
+      paused = !paused;
+      listeningAction = null;
+      if (paused) {
+        renderBindsUI();
+        pauseOverlay.classList.remove("hidden");
+      } else {
+        pauseOverlay.classList.add("hidden");
       }
     }
 
     function gameOver(reason) {
       running = false;
+      paused = false;
       if (spawnTimer) { clearTimeout(spawnTimer); spawnTimer = null; }
       updateHud();
-      ovTitle.textContent = "Tornet föll";
-      ovText.innerHTML = `${reason}<br>Höjd: <strong>${hudHeight.textContent}</strong> · Rekord: <strong>${bestMeters.toFixed(1)} m</strong>`;
+      const best = getBest(currentMode);
+      ovTitle.textContent = "Tower Collapsed";
+      ovText.innerHTML = `${reason}<br>Mode: <strong>${MODES[currentMode].label}</strong> · Height: <strong>${hudHeight.textContent}</strong> · Best: <strong>${best.toFixed(1)} m</strong>`;
       overlay.classList.remove("hidden");
-      btnStart.textContent = "Spela igen";
-      playTone(150, 0.25, "sawtooth", 0.08);
+      btnStart.textContent = "Play Again";
+      playLandSound("heavy", true);
     }
 
     function update() {
@@ -634,35 +941,32 @@
         c.x += c.speed;
         if (c.x > WORLD_WIDTH + 240) c.x = -240;
       }
-      for (const b of birds) {
-        b.x += b.speed;
-        if (b.x > WORLD_WIDTH + 80) b.x = -80;
-      }
       for (let i = particles.length - 1; i >= 0; i--) {
         const p = particles[i];
         p.x += p.vx; p.y += p.vy; p.vy += 0.16; p.life -= p.decay;
         if (p.life <= 0) particles.splice(i, 1);
       }
-      if (shake > 0) shake *= 0.85;
+      if (shake > 0) shake *= 0.84;
+      if (auroraBoost > 0) auroraBoost *= 0.965;
 
-      if (!running || !engine) return;
+      if (!running || paused || !engine) return;
       Engine.update(engine, 1000 / 60);
 
       if (activePiece && !activePiece.locked) {
-        if (activePiece.pushCooldown > 0) activePiece.pushCooldown -= 1;
-        const speed = activePiece.fastDrop ? 10.5 : FALL_SPEED_BASE + Math.min(placedPieces.length * 0.03, 1.5);
+        const cfg = MODES[currentMode];
+        const speed = activePiece.fastDrop ? 11.5 : cfg.fallBase + Math.min(placedPieces.length * 0.03, 1.6);
         activePiece.y += speed;
         Body.setPosition(activePiece.body, { x: activePiece.x, y: activePiece.y });
 
-        const obstacles = [platform, ...placedPieces];
+        const obstacles = [platform, ...bumpers, ...placedPieces];
         for (const obs of obstacles) {
-          if (bodiesCollide(activePiece.body, obs)) { lockActivePiece(); break; }
+          if (bodiesCollide(activePiece.body, obs)) { lockActivePiece(false); break; }
         }
       }
 
       for (const b of placedPieces) {
         if (b.bounds.min.y > FAIL_Y) {
-          gameOver("En bit tappades ner i avgrunden.");
+          gameOver("A piece slipped into the fjord.");
           return;
         }
       }
@@ -672,6 +976,74 @@
       updateHud();
     }
 
+    function drawRidge(points, viewW, viewH, shiftX, shiftY, fillStyle) {
+      ctx.fillStyle = fillStyle;
+      ctx.beginPath();
+      ctx.moveTo(-80, viewH + 40);
+      for (const pt of points) ctx.lineTo(pt.x * viewW + shiftX, pt.y * viewH + shiftY);
+      ctx.lineTo(viewW + 80, viewH + 40);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    function drawAurora(viewW, viewH, altitudeRatio) {
+      const intensity = Math.min(1, 0.32 + altitudeRatio * 0.55 + auroraBoost * 0.45);
+      const bands = [
+        { yBase: viewH * 0.22, amp: 46, colorA: `rgba(52, 211, 153, ${0.28 * intensity})` },
+        { yBase: viewH * 0.32, amp: 58, colorA: `rgba(167, 139, 250, ${0.22 * intensity})` }
+      ];
+      ctx.save();
+      ctx.globalCompositeOperation = "screen";
+      for (let i = 0; i < bands.length; i++) {
+        const b = bands[i];
+        const grad = ctx.createLinearGradient(0, b.yBase - 90, 0, b.yBase + 130);
+        grad.addColorStop(0, "rgba(0,0,0,0)");
+        grad.addColorStop(0.5, b.colorA);
+        grad.addColorStop(1, "rgba(0,0,0,0)");
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        for (let x = 0; x <= viewW + 40; x += 40) {
+          const wave = Math.sin(x * 0.006 + tick * 0.015 + i * 2.1 + pointerParallaxX * 0.8) * b.amp +
+                       Math.cos(x * 0.014 - tick * 0.009 + i) * (b.amp * 0.35);
+          const y = b.yBase + wave + pointerParallaxY * 14;
+          if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        }
+        ctx.lineTo(viewW, viewH); ctx.lineTo(0, viewH); ctx.closePath(); ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    function drawBackground(viewW, viewH, altitudeRatio) {
+      const sky = ctx.createLinearGradient(0, 0, 0, viewH);
+      sky.addColorStop(0, altitudeRatio > 0.5 ? "#040812" : "#0b1b33");
+      sky.addColorStop(0.52, altitudeRatio > 0.5 ? "#102140" : "#1c4366");
+      sky.addColorStop(1, altitudeRatio > 0.5 ? "#1f355c" : "#447896");
+      ctx.fillStyle = sky;
+      ctx.fillRect(0, 0, viewW, viewH);
+
+      drawAurora(viewW, viewH, altitudeRatio);
+
+      const starAlpha = Math.min(0.9, Math.max(0.14, (altitudeRatio - 0.1) * 1.2 + 0.22));
+      for (const s of stars) {
+        const tw = 0.55 + 0.45 * Math.sin(tick * 0.04 + s.twinkle);
+        ctx.fillStyle = `rgba(248, 250, 252, ${starAlpha * tw})`;
+        ctx.beginPath();
+        ctx.arc((s.x / 1000) * viewW + pointerParallaxX * 8, (s.y / 620) * viewH * 0.68 + pointerParallaxY * 5, s.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      const ridgeDrop = Math.min(260, -cameraY * 0.14);
+      drawRidge(farRidge, viewW, viewH, pointerParallaxX * -18, ridgeDrop + pointerParallaxY * 6, "rgba(19, 43, 66, 0.56)");
+      drawRidge(midRidge, viewW, viewH, pointerParallaxX * -34, ridgeDrop * 1.35 + pointerParallaxY * 12, "rgba(9, 20, 35, 0.85)");
+
+      const waterY = viewH * 0.9 + ridgeDrop * 0.45;
+      const waterGrad = ctx.createLinearGradient(0, waterY, 0, viewH);
+      waterGrad.addColorStop(0, `rgba(45, 212, 191, ${0.1 + auroraBoost * 0.12})`);
+      waterGrad.addColorStop(1, "rgba(5, 9, 17, 0.96)");
+      ctx.fillStyle = waterGrad;
+      ctx.fillRect(0, waterY, viewW, viewH - waterY);
+    }
+
     function drawBody(body, isGhost = false) {
       const meta = body.gameMeta || { tex: "wood", accent: "#f8fafc", powerId: "normal", blinkOffset: 0, settledAt: 0 };
       const parts = body.parts.length > 1 ? body.parts.slice(1) : [body];
@@ -679,19 +1051,18 @@
 
       ctx.save();
       if (isGhost) {
-        ctx.globalAlpha = 0.22 + Math.sin(tick * 0.12) * 0.06;
+        ctx.globalAlpha = 0.25 + Math.sin(tick * 0.12) * 0.06;
         ctx.setLineDash([7, 6]);
       } else {
         ctx.save();
         ctx.translate(0, 7);
-        ctx.fillStyle = "rgba(4, 8, 16, 0.28)";
+        ctx.fillStyle = "rgba(4, 8, 16, 0.3)";
         for (const part of parts) {
           ctx.beginPath();
           const verts = part.vertices;
           ctx.moveTo(verts[0].x, verts[0].y);
           for (let i = 1; i < verts.length; i++) ctx.lineTo(verts[i].x, verts[i].y);
-          ctx.closePath();
-          ctx.fill();
+          ctx.closePath(); ctx.fill();
         }
         ctx.restore();
       }
@@ -702,174 +1073,97 @@
         ctx.moveTo(verts[0].x, verts[0].y);
         for (let i = 1; i < verts.length; i++) ctx.lineTo(verts[i].x, verts[i].y);
         ctx.closePath();
-
         if (isGhost) {
-          ctx.fillStyle = "rgba(255, 255, 255, 0.22)";
-          ctx.fill();
-          ctx.lineWidth = 2;
-          ctx.strokeStyle = "#f7c95c";
-          ctx.stroke();
+          ctx.fillStyle = "rgba(255,255,255,0.22)"; ctx.fill();
+          ctx.lineWidth = 2; ctx.strokeStyle = "#f7c95c"; ctx.stroke();
         } else {
-          ctx.fillStyle = pattern;
-          ctx.fill();
-          ctx.lineWidth = 2.4;
-          ctx.strokeStyle = meta.powerId === "glue" ? "#fbcfe8" : "rgba(9, 14, 24, 0.65)";
-          ctx.stroke();
+          ctx.fillStyle = pattern; ctx.fill();
+          ctx.lineWidth = 2.4; ctx.strokeStyle = meta.powerId === "glue" ? "#fbcfe8" : "rgba(9, 14, 24, 0.68)"; ctx.stroke();
         }
       }
 
       if (!isGhost) {
         ctx.translate(body.position.x, body.position.y);
         ctx.rotate(body.angle);
-
-        // Diskret glansband
         ctx.fillStyle = "rgba(255,255,255,0.16)";
-        drawRoundRect(ctx, -26, -15, 52, 5, 3);
-        ctx.fill();
+        drawRoundRect(ctx, -26, -15, 52, 5, 3); ctx.fill();
 
-        // Ansikte
-        const blinkCycle = (tick + meta.blinkOffset) % 210;
-        const isBlinking = blinkCycle > 202;
-        const isHappy = tick - meta.settledAt < 28;
-
+        const blink = (tick + meta.blinkOffset) % 210 > 202;
+        const happy = tick - meta.settledAt < 28;
         ctx.strokeStyle = "rgba(15, 23, 42, 0.85)";
         ctx.fillStyle = "rgba(15, 23, 42, 0.85)";
-        if (isBlinking) {
+        if (blink) {
           ctx.lineWidth = 2.2;
-          ctx.beginPath();
-          ctx.moveTo(-13, -3); ctx.lineTo(-4, -3);
-          ctx.moveTo(4, -3); ctx.lineTo(13, -3);
-          ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(-13, -3); ctx.lineTo(-4, -3); ctx.moveTo(4, -3); ctx.lineTo(13, -3); ctx.stroke();
         } else {
-          ctx.beginPath();
-          ctx.arc(-9, -3, 3.6, 0, Math.PI * 2);
-          ctx.arc(9, -3, 3.6, 0, Math.PI * 2);
-          ctx.fill();
+          ctx.beginPath(); ctx.arc(-9, -3, 3.6, 0, Math.PI * 2); ctx.arc(9, -3, 3.6, 0, Math.PI * 2); ctx.fill();
         }
-
         ctx.lineWidth = 2;
         ctx.beginPath();
-        if (isHappy) {
-          ctx.arc(0, 3, 5.5, 0.15 * Math.PI, 0.85 * Math.PI);
-        } else {
-          ctx.moveTo(-4, 6); ctx.lineTo(4, 6);
-        }
+        if (happy) ctx.arc(0, 3, 5.5, 0.15 * Math.PI, 0.85 * Math.PI);
+        else { ctx.moveTo(-4, 6); ctx.lineTo(4, 6); }
         ctx.stroke();
       }
       ctx.restore();
-    }
-
-    function drawBackground(viewW, viewH, altitudeRatio) {
-      // Skymning -> djup natt -> norrsken
-      const sky = ctx.createLinearGradient(0, 0, 0, viewH);
-      sky.addColorStop(0, altitudeRatio > 0.55 ? "#060a14" : "#10233d");
-      sky.addColorStop(0.55, altitudeRatio > 0.55 ? "#132342" : "#224d73");
-      sky.addColorStop(1, altitudeRatio > 0.55 ? "#263a60" : "#5689a6");
-      ctx.fillStyle = sky;
-      ctx.fillRect(0, 0, viewW, viewH);
-
-      // Sol-/ljusstrålar
-      const sunGrad = ctx.createRadialGradient(viewW * 0.78, viewH * 0.18, 10, viewW * 0.78, viewH * 0.18, viewW * 0.65);
-      sunGrad.addColorStop(0, altitudeRatio > 0.55 ? "rgba(94, 234, 212, 0.14)" : "rgba(255, 224, 150, 0.24)");
-      sunGrad.addColorStop(1, "rgba(0, 0, 0, 0)");
-      ctx.fillStyle = sunGrad;
-      ctx.fillRect(0, 0, viewW, viewH);
-
-      // Stjärnor
-      const starAlpha = Math.min(0.85, Math.max(0.06, (altitudeRatio - 0.12) * 1.25));
-      for (const s of stars) {
-        const tw = 0.55 + 0.45 * Math.sin(tick * 0.04 + s.twinkle);
-        ctx.fillStyle = `rgba(255, 252, 240, ${starAlpha * tw})`;
-        ctx.beginPath();
-        ctx.arc((s.x / 1000) * viewW, (s.y / 620) * viewH * 0.72, s.r, 0, Math.PI * 2);
-        ctx.fill();
-      }
-
-      // Fjärrberg i silhuett (parallax)
-      const mountainShift = Math.min(180, -cameraY * 0.08);
-      ctx.fillStyle = altitudeRatio > 0.55 ? "rgba(10, 16, 30, 0.65)" : "rgba(22, 46, 69, 0.42)";
-      ctx.beginPath();
-      ctx.moveTo(0, viewH);
-      ctx.lineTo(0, viewH * 0.78 + mountainShift);
-      ctx.lineTo(viewW * 0.22, viewH * 0.64 + mountainShift);
-      ctx.lineTo(viewW * 0.46, viewH * 0.76 + mountainShift);
-      ctx.lineTo(viewW * 0.73, viewH * 0.61 + mountainShift);
-      ctx.lineTo(viewW, viewH * 0.74 + mountainShift);
-      ctx.lineTo(viewW, viewH);
-      ctx.closePath();
-      ctx.fill();
     }
 
     function render() {
       const viewW = window.innerWidth;
       const viewH = window.innerHeight;
       const altitudeRatio = Math.min(1, Math.max(0, -cameraY / 1100));
-
       drawBackground(viewW, viewH, altitudeRatio);
       if (!platform) return;
 
       const scale = Math.min(viewW / (WORLD_WIDTH * 0.78), viewH / 960);
-      const shakeX = (Math.random() - 0.5) * shake;
-      const shakeY = (Math.random() - 0.5) * shake;
-      const offsetX = (viewW - WORLD_WIDTH * scale) / 2 + shakeX;
-      const offsetY = -cameraY * scale + shakeY;
+      const offsetX = (viewW - WORLD_WIDTH * scale) / 2 + (Math.random() - 0.5) * shake;
+      const offsetY = -cameraY * scale + (Math.random() - 0.5) * shake;
 
       ctx.save();
       ctx.translate(offsetX, offsetY);
       ctx.scale(scale, scale);
 
-      // Moln
       for (const c of clouds) {
-        ctx.fillStyle = `rgba(255, 255, 255, ${c.alpha * (1 - altitudeRatio * 0.65)})`;
-        drawRoundRect(ctx, c.x, c.y + cameraY * 0.35, c.w, 32, 16);
+        ctx.fillStyle = `rgba(255, 255, 255, ${c.alpha * (1 - altitudeRatio * 0.6)})`;
+        drawRoundRect(ctx, c.x + pointerParallaxX * 14, c.y + cameraY * 0.35, c.w, 32, 16);
         ctx.fill();
       }
 
-      // Fåglar i lägre höjd
-      if (altitudeRatio < 0.45) {
-        ctx.strokeStyle = `rgba(15, 23, 42, ${(0.45 - altitudeRatio) * 0.7})`;
-        ctx.lineWidth = 2;
-        for (const b of birds) {
-          const flap = Math.sin(tick * 0.14 + b.phase) * 6;
-          ctx.beginPath();
-          ctx.moveTo(b.x - 9, b.y + flap);
-          ctx.quadraticCurveTo(b.x - 4, b.y - 4, b.x, b.y);
-          ctx.quadraticCurveTo(b.x + 4, b.y - 4, b.x + 9, b.y + flap);
-          ctx.stroke();
+      if (activePiece && !activePiece.locked) {
+        ctx.save();
+        ctx.strokeStyle = "rgba(248, 250, 252, 0.16)";
+        ctx.lineWidth = 1.5;
+        for (let g = -MAX_GRID_OFFSET; g <= MAX_GRID_OFFSET; g += 0.5) {
+          const gx = gridToWorldX(g);
+          const isWhole = Math.abs(g % 1) < 0.01;
+          ctx.globalAlpha = isWhole ? 0.32 : 0.14;
+          ctx.beginPath(); ctx.moveTo(gx, activePiece.y - 34); ctx.lineTo(gx, activePiece.y - (isWhole ? 22 : 26)); ctx.stroke();
         }
+        ctx.restore();
       }
 
-      // Höjdlinjer
-      ctx.strokeStyle = "rgba(255, 255, 255, 0.11)";
-      ctx.setLineDash([5, 10]);
-      ctx.font = "600 13px system-ui, sans-serif";
-      ctx.fillStyle = "rgba(255, 255, 255, 0.38)";
-      for (let m = 5; m <= 40; m += 5) {
-        const y = PLATFORM_Y - PLATFORM_H / 2 - m * 42;
-        ctx.beginPath();
-        ctx.moveTo(WORLD_WIDTH / 2 - 250, y);
-        ctx.lineTo(WORLD_WIDTH / 2 + 250, y);
-        ctx.stroke();
-        ctx.fillText(`${m} m`, WORLD_WIDTH / 2 + 262, y + 4);
-      }
-      ctx.setLineDash([]);
-
-      // Plattform
-      const pGrad = ctx.createLinearGradient(0, PLATFORM_Y, 0, PLATFORM_Y + 340);
-      pGrad.addColorStop(0, "#334155");
-      pGrad.addColorStop(1, "#090d16");
+      // Platform (respecting mode width & angle)
+      const cfg = MODES[currentMode];
+      ctx.save();
+      ctx.translate(platform.position.x, platform.position.y);
+      ctx.rotate(platform.angle);
+      const pGrad = ctx.createLinearGradient(0, 0, 0, 340);
+      pGrad.addColorStop(0, "#334155"); pGrad.addColorStop(1, "#090d16");
       ctx.fillStyle = pGrad;
-      drawRoundRect(ctx, platform.bounds.min.x + 46, PLATFORM_Y + 14, PLATFORM_W - 92, 340, 14);
+      drawRoundRect(ctx, -cfg.platformW / 2 + 26, 12, cfg.platformW - 52, 340, 14);
       ctx.fill();
+      drawRoundRect(ctx, -cfg.platformW / 2, -cfg.platformH / 2, cfg.platformW, cfg.platformH, 12);
+      ctx.fillStyle = PATTERNS.tungsten; ctx.fill();
+      ctx.lineWidth = 2.6; ctx.strokeStyle = "rgba(226, 232, 240, 0.65)"; ctx.stroke();
+      ctx.restore();
 
-      drawRoundRect(ctx, platform.bounds.min.x, platform.bounds.min.y, PLATFORM_W, PLATFORM_H, 12);
-      ctx.fillStyle = PATTERNS.tungsten;
-      ctx.fill();
-      ctx.lineWidth = 2.6;
-      ctx.strokeStyle = "rgba(226, 232, 240, 0.65)";
-      ctx.stroke();
+      // Easy mode bumpers
+      for (const bm of bumpers) {
+        ctx.fillStyle = PATTERNS.wood;
+        drawRoundRect(ctx, bm.bounds.min.x, bm.bounds.min.y, 20, 42, 6);
+        ctx.fill();
+        ctx.lineWidth = 2; ctx.strokeStyle = "rgba(15,23,42,0.7)"; ctx.stroke();
+      }
 
-      // Ghost + aktiv bit
       if (activePiece && !activePiece.locked) {
         const ghostY = computeGhostY();
         if (ghostY !== null) {
@@ -881,16 +1175,12 @@
 
       for (const b of placedPieces) drawBody(b, false);
 
-      // Partiklar
       for (const p of particles) {
         ctx.globalAlpha = Math.max(0, p.life);
         ctx.fillStyle = p.color;
-        ctx.beginPath();
-        ctx.arc(p.x, p.y, p.size * p.life, 0, Math.PI * 2);
-        ctx.fill();
+        ctx.beginPath(); ctx.arc(p.x, p.y, p.size * p.life, 0, Math.PI * 2); ctx.fill();
       }
       ctx.globalAlpha = 1;
-
       ctx.restore();
     }
 
@@ -900,39 +1190,83 @@
       requestAnimationFrame(loop);
     }
 
+    // --- Keyboard Input ---
     window.addEventListener("keydown", (e) => {
-      if (!running) return;
-      if (e.key === "ArrowLeft") { e.preventDefault(); e.shiftKey ? pushPiece(-1) : stepMove(-1); }
-      else if (e.key === "ArrowRight") { e.preventDefault(); e.shiftKey ? pushPiece(1) : stepMove(1); }
-      else if (e.key === "ArrowUp" || e.key.toLowerCase() === "r") { e.preventDefault(); rotatePiece(); }
-      else if (e.key === "ArrowDown" || e.key === " ") { e.preventDefault(); if (activePiece) activePiece.fastDrop = true; }
-      else if (e.key.toLowerCase() === "a") pushPiece(-1);
-      else if (e.key.toLowerCase() === "d") pushPiece(1);
+      if (listeningAction) {
+        e.preventDefault();
+        if (e.code !== "Escape") {
+          keybinds[listeningAction] = e.code;
+          saveBinds();
+        }
+        listeningAction = null;
+        renderBindsUI();
+        return;
+      }
+      if (e.code === "Escape") {
+        e.preventDefault();
+        togglePause();
+        return;
+      }
+      if (!running || paused) return;
+
+      if (e.code === keybinds.left) {
+        e.preventDefault();
+        e.shiftKey ? pushPiece(-1) : stepMove(-1);
+      } else if (e.code === keybinds.right) {
+        e.preventDefault();
+        e.shiftKey ? pushPiece(1) : stepMove(1);
+      } else if (e.code === keybinds.pushLeft) {
+        e.preventDefault();
+        pushPiece(-1);
+      } else if (e.code === keybinds.pushRight) {
+        e.preventDefault();
+        pushPiece(1);
+      } else if (e.code === keybinds.rotate) {
+        e.preventDefault();
+        rotatePiece();
+      } else if (e.code === keybinds.softDrop) {
+        e.preventDefault();
+        if (activePiece) activePiece.fastDrop = true;
+      } else if (e.code === keybinds.hardDrop) {
+        e.preventDefault();
+        hardDrop();
+      }
     });
 
     window.addEventListener("keyup", (e) => {
-      if (e.key === "ArrowDown" || e.key === " ") { if (activePiece) activePiece.fastDrop = false; }
+      if (e.code === keybinds.softDrop && activePiece) {
+        activePiece.fastDrop = false;
+      }
     });
 
-    document.getElementById("btnLeft").addEventListener("pointerdown", () => stepMove(-1));
-    document.getElementById("btnRight").addEventListener("pointerdown", () => stepMove(1));
-    document.getElementById("btnRot").addEventListener("pointerdown", rotatePiece);
-    document.getElementById("btnPushL").addEventListener("pointerdown", () => pushPiece(-1));
-    document.getElementById("btnPushR").addEventListener("pointerdown", () => pushPiece(1));
-
-    canvas.addEventListener("pointerdown", (e) => {
-      if (!running || !activePiece) return;
-      const now = Date.now();
-      const rect = canvas.getBoundingClientRect();
-      const dir = e.clientX < rect.left + rect.width / 2 ? -1 : 1;
-      now - lastTapTime < 240 ? pushPiece(dir) : stepMove(dir);
-      lastTapTime = now;
+    // --- UI Events ---
+    document.querySelectorAll(".mode-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".mode-btn").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        currentMode = btn.dataset.mode;
+        hudMode.textContent = MODES[currentMode].label;
+        hudBest.textContent = `${getBest(currentMode).toFixed(1)} m`;
+      });
     });
 
     btnStart.addEventListener("click", () => {
+      ensureAudio();
       overlay.classList.add("hidden");
       resetGame();
       running = true;
+    });
+    btnMenu.addEventListener("click", togglePause);
+    btnResume.addEventListener("click", togglePause);
+    btnRestart.addEventListener("click", () => {
+      pauseOverlay.classList.add("hidden");
+      resetGame();
+      running = true;
+    });
+    btnResetBinds.addEventListener("click", () => {
+      keybinds = { ...DEFAULT_BINDS };
+      saveBinds();
+      renderBindsUI();
     });
 
     resetGame();
