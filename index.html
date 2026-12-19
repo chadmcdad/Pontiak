@@ -90,7 +90,6 @@
     .preview-qual { font-size: 11px; font-weight: 700; letter-spacing: 0.03em; }
     #nextCanvas { width: 96px; height: 58px; display: block; }
 
-    /* Happier Rainbow Menu Overlay */
     .overlay {
       position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;
       background:
@@ -372,7 +371,7 @@
   </div>
 
   <script>
-    const { Engine, World, Bodies, Body, Events, Collision, SAT } = Matter;
+    const { Engine, World, Bodies, Body, Collision, SAT } = Matter;
 
     function setRainbowTitle(el, text) {
       el.innerHTML = "";
@@ -462,20 +461,20 @@
     }
 
     const DIFFS = {
-      easy:   { label: "Easy",   lives: 3, platformW: 440, platformH: 44, bumpers: true,  fallBase: 0.9,  slope: 0,     shardMult: 0.5 },
-      normal: { label: "Normal", lives: 2, platformW: 352, platformH: 44, bumpers: false, fallBase: 1.02, slope: 0,     shardMult: 1.0 },
-      hard:   { label: "Hard",   lives: 1, platformW: 264, platformH: 44, bumpers: false, fallBase: 1.18, slope: 0.018, shardMult: 1.35 }
+      easy:   { label: "Easy",   lives: 3, platformW: 440, platformH: 44, bumpers: true,  fallBase: 0.85, slope: 0,     shardMult: 0.5 },
+      normal: { label: "Normal", lives: 2, platformW: 352, platformH: 44, bumpers: false, fallBase: 0.96, slope: 0,     shardMult: 1.0 },
+      hard:   { label: "Hard",   lives: 1, platformW: 264, platformH: 44, bumpers: false, fallBase: 1.12, slope: 0.012, shardMult: 1.35 }
     };
 
     // --- Item Quality + Rare Rainbow Block ---
     const QUALITIES = [
-      { id: "poor",      label: "Poor",      color: "#9d9d9d", weight: 14, frictionMult: 0.90, densityMult: 0.96, shardBonus: 0,    bonusPts: 0 },
+      { id: "poor",      label: "Poor",      color: "#9d9d9d", weight: 14, frictionMult: 0.92, densityMult: 0.98, shardBonus: 0,    bonusPts: 0 },
       { id: "common",    label: "Common",    color: "#e2e8f0", weight: 42, frictionMult: 1.0,  densityMult: 1.0,  shardBonus: 0,    bonusPts: 0 },
-      { id: "uncommon",  label: "Uncommon",  color: "#22c55e", weight: 22, frictionMult: 1.08, densityMult: 1.06, shardBonus: 0.05, bonusPts: 0 },
-      { id: "rare",      label: "Rare",      color: "#3b82f6", weight: 10, frictionMult: 1.14, densityMult: 1.12, shardBonus: 0.12, bonusPts: 0 },
-      { id: "epic",      label: "Epic",      color: "#a855f7", weight: 5,  frictionMult: 1.22, densityMult: 1.18, shardBonus: 0.25, bonusPts: 0 },
-      { id: "legendary", label: "Legendary", color: "#f97316", weight: 2,  frictionMult: 1.32, densityMult: 1.26, shardBonus: 0.5,  bonusPts: 0 },
-      { id: "rainbow",   label: "RAINBOW!",  color: "#ff6b81", weight: 5,  frictionMult: 1.38, densityMult: 1.32, shardBonus: 0.85, bonusPts: 10 }
+      { id: "uncommon",  label: "Uncommon",  color: "#22c55e", weight: 22, frictionMult: 1.06, densityMult: 1.04, shardBonus: 0.05, bonusPts: 0 },
+      { id: "rare",      label: "Rare",      color: "#3b82f6", weight: 10, frictionMult: 1.10, densityMult: 1.08, shardBonus: 0.12, bonusPts: 0 },
+      { id: "epic",      label: "Epic",      color: "#a855f7", weight: 5,  frictionMult: 1.14, densityMult: 1.12, shardBonus: 0.25, bonusPts: 0 },
+      { id: "legendary", label: "Legendary", color: "#f97316", weight: 2,  frictionMult: 1.18, densityMult: 1.16, shardBonus: 0.5,  bonusPts: 0 },
+      { id: "rainbow",   label: "RAINBOW!",  color: "#ff6b81", weight: 5,  frictionMult: 1.22, densityMult: 1.20, shardBonus: 0.85, bonusPts: 10 }
     ];
 
     function rollQuality() {
@@ -630,7 +629,7 @@
       }
     }
 
-    // --- Grid-True Polyominoes (Heavier Physics!) ---
+    // --- Grid-True Polyominoes (Stability Iteration 1) ---
     const WORLD_WIDTH = 1000, PLATFORM_Y = 760, CELL = 44, MOVE_STEP = 0.5, MAX_GRID = 5.5, FAIL_Y = 1030;
     const BASE_MERRIER_LINE_Y = 500;
 
@@ -643,10 +642,10 @@
     ];
 
     const POWERS = [
-      { id: "normal", label: "Normal",    density: 0.0046 },
-      { id: "glue",   label: "Superglue", density: 0.0054 },
-      { id: "mini",   label: "Mini",      density: 0.0038 },
-      { id: "heavy",  label: "Tungsten",  density: 0.0155 }
+      { id: "normal", label: "Normal",    density: 0.0038 },
+      { id: "glue",   label: "Superglue", density: 0.0044 },
+      { id: "mini",   label: "Mini",      density: 0.0032 },
+      { id: "heavy",  label: "Tungsten",  density: 0.0095 }
     ];
 
     const BUG_TYPES = ["bee", "ladybug", "beetle"];
@@ -658,6 +657,7 @@
     let activePiece = null, nextSpec = null;
     let pieceCounter = 0, running = false, paused = false, lockingNow = false;
     let cameraY = 0, cameraScale = 1, shake = 0, spawnTimer = null, tick = 0, aboveLineFrames = 0;
+    let accumulator = 0, lastFrameTime = performance.now();
 
     let runState = {};
     let eventState = { active: false, telegraph: 0, remaining: 0, dir: 1 };
@@ -720,21 +720,22 @@
     function createPolyominoBody(shape, x, y, rotTurns, power, quality, fractured, isSensor = false) {
       const unit = power.id === "mini" ? CELL * 0.68 : CELL;
       const iceActive = eventState.active && MAPS[currentMap].eventType === "ice";
-      const baseFriction = power.id === "glue" ? 1.0 : (iceActive ? 0.34 : 0.82);
+      const baseFriction = power.id === "glue" ? 1.0 : (iceActive ? 0.36 : 0.86);
       const opts = {
         density: power.density * quality.densityMult,
         friction: baseFriction * quality.frictionMult,
-        frictionStatic: power.id === "glue" ? 1.4 : 1.0,
-        restitution: 0.02,
-        frictionAir: power.id === "heavy" ? 0.022 : 0.01,
+        frictionStatic: power.id === "glue" ? 1.5 : 1.15,
+        restitution: 0.0,
+        slop: 0.04,
+        frictionAir: power.id === "heavy" ? 0.045 : 0.025,
         isSensor
       };
       const rotated = rotateCells(shape.cells, rotTurns);
       const parts = rotated.map(([cx, cy]) =>
-        Bodies.rectangle(x + cx * unit, y + cy * unit, unit - 1.5, unit - 1.5, { ...opts, chamfer: { radius: 4 } })
+        Bodies.rectangle(x + cx * unit, y + cy * unit, unit - 1.0, unit - 1.0, { ...opts, chamfer: { radius: 2 } })
       );
-      const body = parts.length === 1 ? parts[0] : Body.create({ parts, ...opts });
-      body.gameMeta = { shape, unit, powerId: power.id, quality, fractured, blocksSinceLock: 0, glued: false };
+      const body = parts.length === 1 ? parts[0] : Body.create({ parts, ...opts, slop: 0.04, restitution: 0.0 });
+      body.gameMeta = { shape, unit, powerId: power.id, quality, fractured, blocksSinceLock: 0, glued: false, settleFrames: 0 };
       return body;
     }
 
@@ -772,11 +773,16 @@
     function resetGame() {
       if (spawnTimer) { clearTimeout(spawnTimer); spawnTimer = null; }
       const d = DIFFS[currentDiff], tStats = getTreeStats();
-      engine = Engine.create({ gravity: { x: 0, y: 1.12 }, positionIterations: 12, velocityIterations: 10 });
+      engine = Engine.create({
+        gravity: { x: 0, y: 0.85 },
+        positionIterations: 14,
+        velocityIterations: 12,
+        constraintIterations: 4
+      });
       world = engine.world;
       placedPieces = []; particles = []; pushRings = []; bumpers = []; floatingTexts = []; fleeingBugs = [];
       activePiece = null; pieceCounter = 0; aboveLineFrames = 0; lockingNow = false;
-      cameraY = 0; cameraScale = 1; shake = 0; paused = false;
+      cameraY = 0; cameraScale = 1; shake = 0; paused = false; accumulator = 0;
       eventState = { active: false, telegraph: 0, remaining: 0, dir: 1 };
 
       runState = {
@@ -790,29 +796,20 @@
       renderBoonStrip();
 
       const platW = d.platformW + tStats.extraPlatW;
-      platform = Bodies.rectangle(WORLD_WIDTH / 2, PLATFORM_Y, platW, d.platformH, { isStatic: true, friction: 0.98, frictionStatic: 1.3, chamfer: { radius: 8 } });
+      platform = Bodies.rectangle(WORLD_WIDTH / 2, PLATFORM_Y, platW, d.platformH, {
+        isStatic: true, friction: 0.98, frictionStatic: 1.5, restitution: 0.0, chamfer: { radius: 6 }
+      });
       platform.gameW = platW;
       if (d.slope) Body.setAngle(platform, d.slope);
       World.add(world, platform);
 
       if (d.bumpers) {
         bumpers = [
-          Bodies.rectangle(WORLD_WIDTH / 2 - platW / 2 + 11, PLATFORM_Y - 44, 22, 44, { isStatic: true, chamfer: { radius: 4 } }),
-          Bodies.rectangle(WORLD_WIDTH / 2 + platW / 2 - 11, PLATFORM_Y - 44, 22, 44, { isStatic: true, chamfer: { radius: 4 } })
+          Bodies.rectangle(WORLD_WIDTH / 2 - platW / 2 + 11, PLATFORM_Y - 44, 22, 44, { isStatic: true, friction: 0.9, chamfer: { radius: 4 } }),
+          Bodies.rectangle(WORLD_WIDTH / 2 + platW / 2 - 11, PLATFORM_Y - 44, 22, 44, { isStatic: true, friction: 0.9, chamfer: { radius: 4 } })
         ];
         World.add(world, bumpers);
       }
-
-      Events.on(engine, "collisionStart", (ev) => {
-        if (!activePiece || activePiece.locked || lockingNow) return;
-        for (const pair of ev.pairs) {
-          const a = pair.bodyA.parent || pair.bodyA, b = pair.bodyB.parent || pair.bodyB;
-          if (a === activePiece.body || b === activePiece.body) {
-            lockActivePiece(false);
-            break;
-          }
-        }
-      });
 
       hudMode.textContent = gameMode === "merrier" ? "The more the merrier!" : "Big Height!";
       hudPrimaryLabel.textContent = gameMode === "merrier" ? "Target" : "Height";
@@ -867,7 +864,7 @@
           spawnParticles(b.position.x, b.position.y, "#fb7185", 16);
           World.remove(world, b);
           placedPieces.splice(i, 1);
-          shake = Math.max(shake, 7);
+          shake = Math.max(shake, 6);
         }
       }
     }
@@ -920,7 +917,7 @@
         shape: spec.shape, power: spec.power, quality: spec.quality, fractured: spec.fractured,
         bugType: spec.bugType,
         body, gridX: 0, rotTurns: 0, visualX: startX, x: startX, y: spawnY,
-        lungeOffset: 0, fastDrop: false, locked: false, lastPushAt: 0
+        lungeOffset: 0, fastDrop: false, locked: false, lastPushAt: 0, contactFrames: 0
       };
       hudPower.textContent = spec.quality.id === "rainbow"
         ? "RAINBOW! +10 pts"
@@ -937,6 +934,7 @@
       activePiece.body = body;
       activePiece.x = x;
       activePiece.y = keepY;
+      activePiece.contactFrames = 0;
     }
 
     function stepMove(dir) {
@@ -969,9 +967,9 @@
     function computeGhostY() {
       if (!activePiece || activePiece.locked) return null;
       const obs = [platform, ...bumpers, ...placedPieces];
-      for (let y = activePiece.y + 4; y < PLATFORM_Y + 80; y += 4) {
+      for (let y = activePiece.y + 2; y < PLATFORM_Y + 80; y += 2) {
         const probe = createPolyominoBody(activePiece.shape, activePiece.x, y, activePiece.rotTurns, activePiece.power, activePiece.quality, false, true);
-        if (obs.some((o) => bodiesCollide(probe, o))) return y - 4;
+        if (obs.some((o) => bodiesCollide(probe, o))) return Math.max(activePiece.y, y - 2);
       }
       return PLATFORM_Y - 44;
     }
@@ -988,7 +986,6 @@
       lockingNow = true;
       activePiece.locked = true;
 
-      // Launch the carrying bug away happily!
       const dir = Math.random() < 0.5 ? -1 : 1;
       fleeingBugs.push({
         type: activePiece.bugType,
@@ -1001,14 +998,11 @@
 
       const b = activePiece.body;
       Body.setStatic(b, false);
-      Body.setVelocity(b, { x: 0, y: isHardDrop ? 4.2 : 1.1 });
+      // Zero sideways/upward kick; let gravity seat the block cleanly
+      Body.setVelocity(b, { x: 0, y: isHardDrop ? 0.6 : 0.15 });
       Body.setAngularVelocity(b, 0);
 
-      const grip = getTreeStats().glueGrip;
-      if (activePiece.power.id === "glue") {
-        b.gameMeta.glued = true;
-        for (const p of placedPieces) Body.setAngularVelocity(p, p.angularVelocity * (1 - grip * 0.45));
-      }
+      if (activePiece.power.id === "glue") b.gameMeta.glued = true;
 
       const isRainbow = activePiece.quality.id === "rainbow";
       if (isRainbow) {
@@ -1019,7 +1013,7 @@
 
       runState.qualityBonus += activePiece.quality.shardBonus;
       placedPieces.push(b);
-      shake = Math.max(shake, isHardDrop ? 9.5 : 4.2);
+      shake = Math.max(shake, isHardDrop ? 5.5 : 2.2);
       spawnParticles(b.position.x, b.bounds.max.y - 4, activePiece.quality.color, isRainbow ? 26 : 12, isRainbow);
 
       checkFracturedPieces();
@@ -1039,7 +1033,7 @@
           if (!running) { clearInterval(wait); return; }
           if (!paused && !activePiece) { clearInterval(wait); spawnNextPiece(); }
         }, 60);
-      }, isHardDrop ? 140 : 190);
+      }, isHardDrop ? 160 : 210);
     }
 
     function gameOver(reason) {
@@ -1068,11 +1062,41 @@
       document.getElementById("btnStart").textContent = "Play Again!";
     }
 
-    function update() {
+    function stabilizeStack() {
+      const grip = getTreeStats().glueGrip;
+      for (const b of placedPieces) {
+        const speed = Math.hypot(b.velocity.x, b.velocity.y);
+        const ang = Math.abs(b.angularVelocity);
+
+        // Clamp depenetration spikes so tall towers never pop
+        if (speed > 7.5 || ang > 0.14) {
+          const scale = Math.min(1, 7.5 / Math.max(0.001, speed));
+          Body.setVelocity(b, { x: b.velocity.x * scale * 0.7, y: b.velocity.y * scale * 0.7 });
+          Body.setAngularVelocity(b, b.angularVelocity * 0.35);
+        }
+
+        // Gentle micro-jitter damping only on nearly-settled pieces
+        if (speed < 0.22 && ang < 0.015) {
+          b.gameMeta.settleFrames += 1;
+          if (b.gameMeta.settleFrames > 18) {
+            Body.setVelocity(b, { x: b.velocity.x * 0.4, y: b.velocity.y * 0.4 });
+            Body.setAngularVelocity(b, b.angularVelocity * 0.4);
+          }
+        } else {
+          b.gameMeta.settleFrames = 0;
+        }
+
+        if (b.gameMeta && b.gameMeta.glued && speed < 0.6) {
+          Body.setAngularVelocity(b, b.angularVelocity * (1 - grip * 0.25));
+        }
+      }
+    }
+
+    function fixedStep() {
       tick += 1;
       for (let i = particles.length - 1; i >= 0; i--) { const p = particles[i]; p.x += p.vx; p.y += p.vy; p.vy += 0.18; p.life -= 0.035; if (p.life <= 0) particles.splice(i, 1); }
-      for (let i = pushRings.length - 1; i >= 0; i--) { pushRings[i].r += 3; pushRings[i].life -= 0.09; if (pushRings[i].life <= 0) pushRings.splice(i, 1); }
-      for (let i = floatingTexts.length - 1; i >= 0; i--) { floatingTexts[i].y -= 1.4; floatingTexts[i].life -= 0.022; if (floatingTexts[i].life <= 0) floatingTexts.splice(i, 1); }
+      for (let i = pushRings.length - 1; i >= 0; i--) { pushRings[i].r += 3; pushRings[i].life -= 0.09; if (pushRings[i].life <= 0) pushRings[i].splice(i, 1); }
+      for (let i = floatingTexts.length - 1; i >= 0; i--) { floatingTexts[i].y -= 1.4; floatingTexts[i].life -= 0.022; if (floatingTexts[i].life <= 0) floatingTexts[i].splice(i, 1); }
       for (let i = fleeingBugs.length - 1; i >= 0; i--) {
         const bug = fleeingBugs[i];
         bug.x += bug.vx; bug.y += bug.vy; bug.life -= 0.015;
@@ -1080,7 +1104,9 @@
       }
       if (shake > 0) shake *= 0.84;
       if (!running || paused || !engine) return;
+
       Engine.update(engine, 1000 / 60);
+      stabilizeStack();
 
       const d = DIFFS[currentDiff], tStats = getTreeStats();
       if (activePiece && !activePiece.locked) {
@@ -1088,21 +1114,33 @@
         activePiece.visualX += (activePiece.x - activePiece.visualX) * 0.55;
 
         const effPieces = Math.max(0, placedPieces.length - tStats.speedDelay);
-        let speed = (activePiece.fastDrop ? 9.6 : d.fallBase + Math.min(effPieces * 0.02, 1.25)) * runState.fallMult;
+        let speed = (activePiece.fastDrop ? 8.5 : d.fallBase + Math.min(effPieces * 0.018, 1.1)) * runState.fallMult;
 
-        if (eventState.active && MAPS[currentMap].eventType === "updraft") speed *= 0.78;
+        if (eventState.active && MAPS[currentMap].eventType === "updraft") speed *= 0.8;
 
         const nextY = activePiece.y + speed;
         Body.setPosition(activePiece.body, { x: activePiece.x, y: nextY });
         activePiece.y = nextY;
 
+        let touching = false;
         for (const obs of [platform, ...bumpers, ...placedPieces]) {
-          if (bodiesCollide(activePiece.body, obs)) { lockActivePiece(false); break; }
+          if (bodiesCollide(activePiece.body, obs)) { touching = true; break; }
+        }
+        if (touching) {
+          activePiece.contactFrames += 1;
+          // Brief 2-frame settle before locking so grazing edges don't pop
+          if (activePiece.contactFrames >= 2 || activePiece.fastDrop) {
+            lockActivePiece(false);
+          }
+        } else {
+          activePiece.contactFrames = 0;
         }
       }
 
-      if (eventState.active && MAPS[currentMap].eventType === "wind") {
-        for (const b of placedPieces) Body.applyForce(b, b.position, { x: eventState.dir * 0.00024 * tStats.eventDamp, y: 0 });
+      // Gentle wind only on the top-most settling pieces so foundations stay anchored
+      if (eventState.active && MAPS[currentMap].eventType === "wind" && placedPieces.length > 0) {
+        const top = placedPieces[placedPieces.length - 1];
+        Body.applyForce(top, top.position, { x: eventState.dir * 0.00012 * tStats.eventDamp, y: 0 });
       }
 
       for (let i = placedPieces.length - 1; i >= 0; i--) {
@@ -1150,7 +1188,6 @@
       ctx.translate(x, y);
       ctx.scale(facing, 1);
 
-      // Wings
       ctx.save();
       ctx.fillStyle = "rgba(255,255,255,0.82)";
       ctx.strokeStyle = "#1e1435";
@@ -1159,7 +1196,6 @@
       ctx.beginPath(); ctx.ellipse(7, -11, 12, 7, 0.5 - flap, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
       ctx.restore();
 
-      // Body
       ctx.beginPath();
       ctx.ellipse(0, 0, 17, 11, 0, 0, Math.PI * 2);
       if (type === "bee") ctx.fillStyle = "#ffe066";
@@ -1170,7 +1206,6 @@
       ctx.strokeStyle = "#1e1435";
       ctx.stroke();
 
-      // Stripes / Spots
       ctx.fillStyle = "#1e1435";
       if (type === "bee") {
         ctx.fillRect(-7, -9, 4, 18);
@@ -1182,7 +1217,6 @@
         ctx.fillRect(-10, -2, 16, 3);
       }
 
-      // Cute eye
       ctx.fillStyle = "#ffffff";
       ctx.beginPath(); ctx.arc(10, -2, 3.8, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = "#1e1435";
@@ -1371,7 +1405,18 @@
       ctx.globalAlpha = 1; ctx.restore();
     }
 
-    function loop() { update(); render(); requestAnimationFrame(loop); }
+    function loop(now = performance.now()) {
+      const dt = Math.min(50, now - lastFrameTime);
+      lastFrameTime = now;
+      accumulator += dt;
+      const STEP = 1000 / 60;
+      while (accumulator >= STEP) {
+        fixedStep();
+        accumulator -= STEP;
+      }
+      render();
+      requestAnimationFrame(loop);
+    }
 
     window.addEventListener("keydown", (e) => {
       if (listeningAction) {
@@ -1433,7 +1478,7 @@
     renderTree();
     resetGame();
     render();
-    loop();
+    requestAnimationFrame(loop);
   </script>
 </body>
 </html>
