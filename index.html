@@ -71,4 +71,560 @@
       border: 1px solid var(--border);
       border-radius: 22px;
       padding: 24px;
-      text-
+      text-align: center;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.45);
+    }
+    .card h1 { margin: 0 0 8px; font-size: 28px; }
+    .card p { margin: 0 0 18px; color: #c7d2e5; font-size: 14px; line-height: 1.5; }
+    .btn {
+      appearance: none;
+      border: 0;
+      border-radius: 14px;
+      padding: 13px 20px;
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+      background: var(--accent);
+      color: #161b26;
+      width: 100%;
+    }
+    .btn:active { transform: scale(0.98); }
+
+    .touch-bar {
+      position: fixed;
+      bottom: 14px;
+      left: 12px;
+      right: 12px;
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 8px;
+      z-index: 10;
+    }
+    .tbtn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--panel);
+      color: var(--text);
+      border-radius: 14px;
+      padding: 13px 6px;
+      font-size: 15px;
+      font-weight: 700;
+      backdrop-filter: blur(8px);
+      touch-action: manipulation;
+    }
+    .tbtn:active { background: rgba(255, 209, 102, 0.25); transform: translateY(1px); }
+    .tbtn.push { border-color: rgba(255, 209, 102, 0.55); color: var(--accent); }
+  </style>
+</head>
+<body>
+  <div class="hud">
+    <div class="hud-group">
+      <div class="pill">Höjd<strong id="hudHeight">0.0 m</strong></div>
+      <div class="pill">Bitar<strong id="hudCount">0</strong></div>
+      <div class="pill">Rekord<strong id="hudBest">0.0 m</strong></div>
+    </div>
+    <div class="hud-group">
+      <div class="pill">Power-up<strong id="hudPower">Normal</strong></div>
+    </div>
+  </div>
+
+  <canvas id="game"></canvas>
+
+  <div class="touch-bar">
+    <button class="tbtn push" id="btnPushL" title="Snabb push vänster">« Push</button>
+    <button class="tbtn" id="btnLeft">←</button>
+    <button class="tbtn" id="btnRot">↻</button>
+    <button class="tbtn" id="btnRight">→</button>
+    <button class="tbtn push" id="btnPushR" title="Snabb push höger">Push »</button>
+  </div>
+
+  <div class="overlay" id="overlay">
+    <div class="card">
+      <h1 id="ovTitle">Pontiak</h1>
+      <p id="ovText">
+        Bitarna faller konstant. Flytta stegvis med <strong>← / →</strong>, gör snabb push med
+        <strong>Shift + ←/→</strong> (eller <strong>« Push / Push »</strong>), rotera med <strong>↑ / R</strong>
+        och snabb-droppa med <strong>↓ / Space</strong>.
+      </p>
+      <button class="btn" id="btnStart">Starta tornet</button>
+    </div>
+  </div>
+
+  <script>
+    const { Engine, World, Bodies, Body, Events, Query } = Matter;
+
+    const canvas = document.getElementById("game");
+    const ctx = canvas.getContext("2d");
+
+    const hudHeight = document.getElementById("hudHeight");
+    const hudCount = document.getElementById("hudCount");
+    const hudBest = document.getElementById("hudBest");
+    const hudPower = document.getElementById("hudPower");
+    const overlay = document.getElementById("overlay");
+    const ovTitle = document.getElementById("ovTitle");
+    const ovText = document.getElementById("ovText");
+    const btnStart = document.getElementById("btnStart");
+
+    const STORAGE_KEY = "pontiak_best_v1";
+    let bestMeters = Number(localStorage.getItem(STORAGE_KEY) || 0);
+    hudBest.textContent = `${bestMeters.toFixed(1)} m`;
+
+    // Web Audio enkla ljudeffekter
+    let audioCtx = null;
+    function playTone(freq = 320, duration = 0.08, type = "triangle", gainVal = 0.08) {
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === "suspended") audioCtx.resume();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.value = freq;
+        gain.gain.setValueAtTime(gainVal, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + duration);
+      } catch (_) {}
+    }
+
+    // Utzoomad världskoordinat-system
+    const WORLD_WIDTH = 1200;
+    const PLATFORM_Y = 760;
+    const PLATFORM_W = 280;
+    const PLATFORM_H = 34;
+    const STEP_X = 46;
+    const PUSH_X = 115;
+    const FALL_SPEED_BASE = 1.65;
+    const DROP_ZONE_Y = 120;
+    const FAIL_Y = 1040;
+
+    const PIECE_DEFS = [
+      { kind: "rect", w: 128, h: 44, color: "#ff6b6b" },
+      { kind: "rect", w: 72,  h: 72, color: "#4ecdc4" },
+      { kind: "lshape", w: 112, h: 86, color: "#ffd166" },
+      { kind: "tshape", w: 132, h: 78, color: "#a78bfa" },
+      { kind: "bar", w: 176, h: 36, color: "#5ec8fa" }
+    ];
+
+    const POWERS = [
+      { id: "normal", label: "Normal", color: null, density: 0.0022 },
+      { id: "glue", label: "🩷 Superlim", color: "#ff5ca8", density: 0.0026 },
+      { id: "mini", label: "💎 Minibit", color: "#38bdf8", density: 0.0020 },
+      { id: "heavy", label: "⚓ Tungsten", color: "#94a3b8", density: 0.0085 }
+    ];
+
+    let engine, world, platform;
+    let placedPieces = [];
+    let activePiece = null;
+    let pieceCounter = 0;
+    let running = false;
+    let cameraY = 0;
+    let lastTapTime = 0;
+
+    function resize() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.floor(window.innerWidth * dpr);
+      canvas.height = Math.floor(window.innerHeight * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    window.addEventListener("resize", resize);
+    resize();
+
+    function createCompoundBody(def, x, y, angle, power, isSensor = false) {
+      const scale = power.id === "mini" ? 0.62 : 1;
+      const density = power.density;
+      const friction = power.id === "glue" ? 1.0 : 0.68;
+      const restitution = power.id === "glue" ? 0.0 : 0.14;
+      const color = power.color || def.color;
+
+      let body;
+      const opts = { density, friction, restitution, isSensor };
+
+      if (def.kind === "rect" || def.kind === "bar") {
+        body = Bodies.rectangle(x, y, def.w * scale, def.h * scale, {
+          ...opts,
+          chamfer: { radius: 8 }
+        });
+      } else if (def.kind === "lshape") {
+        const u = 36 * scale;
+        const p1 = Bodies.rectangle(x - u * 0.4, y + u * 0.45, u * 2.2, u * 0.85, { chamfer: { radius: 6 } });
+        const p2 = Bodies.rectangle(x - u * 1.05, y - u * 0.25, u * 0.85, u * 1.9, { chamfer: { radius: 6 } });
+        body = Body.create({ parts: [p1, p2], ...opts });
+      } else {
+        const u = 36 * scale;
+        const p1 = Bodies.rectangle(x, y - u * 0.45, u * 2.6, u * 0.82, { chamfer: { radius: 6 } });
+        const p2 = Bodies.rectangle(x, y + u * 0.35, u * 0.88, u * 1.35, { chamfer: { radius: 6 } });
+        body = Body.create({ parts: [p1, p2], ...opts });
+      }
+
+      Body.setAngle(body, angle);
+      body.gameMeta = {
+        color,
+        powerId: power.id,
+        blink: Math.random() * 10,
+        settled: false,
+        lockTimer: 0
+      };
+      return body;
+    }
+
+    function resetGame() {
+      engine = Engine.create({ gravity: { x: 0, y: 0.95 } });
+      world = engine.world;
+      placedPieces = [];
+      activePiece = null;
+      pieceCounter = 0;
+      cameraY = 0;
+
+      platform = Bodies.rectangle(WORLD_WIDTH / 2, PLATFORM_Y, PLATFORM_W, PLATFORM_H, {
+        isStatic: true,
+        friction: 0.85,
+        restitution: 0.08,
+        chamfer: { radius: 10 }
+      });
+      World.add(world, platform);
+
+      Events.on(engine, "collisionStart", (event) => {
+        if (!activePiece || activePiece.locked) return;
+        for (const pair of event.pairs) {
+          if (pair.bodyA === activePiece.body || pair.bodyB === activePiece.body) {
+            lockActivePiece();
+            break;
+          }
+        }
+      });
+
+      spawnNextPiece();
+      updateHud();
+    }
+
+    function pickPower() {
+      if (pieceCounter > 0 && pieceCounter % 4 === 0) {
+        const pool = POWERS.slice(1);
+        return pool[Math.floor(Math.random() * pool.length)];
+      }
+      return POWERS[0];
+    }
+
+    function spawnNextPiece() {
+      pieceCounter += 1;
+      const def = PIECE_DEFS[Math.floor(Math.random() * PIECE_DEFS.length)];
+      const power = pickPower();
+      const topY = getTowerTopY();
+      const spawnY = Math.min(DROP_ZONE_Y, topY - 260);
+      const startX = WORLD_WIDTH / 2 + ((Math.random() - 0.5) * 60);
+
+      const body = createCompoundBody(def, startX, spawnY, 0, power, false);
+      Body.setStatic(body, true);
+      World.add(world, body);
+
+      activePiece = {
+        def,
+        power,
+        body,
+        x: startX,
+        y: spawnY,
+        angle: 0,
+        fastDrop: false,
+        locked: false,
+        pushCooldown: 0
+      };
+      hudPower.textContent = power.label;
+    }
+
+    function lockActivePiece() {
+      if (!activePiece || activePiece.locked) return;
+      activePiece.locked = true;
+      const b = activePiece.body;
+      Body.setStatic(b, false);
+      Body.setVelocity(b, { x: 0, y: 1.5 });
+
+      if (activePiece.power.id === "glue") {
+        Body.setAngularVelocity(b, 0);
+        b.frictionStatic = 10;
+        b.friction = 1.0;
+        b.density = 0.015;
+      }
+
+      placedPieces.push(b);
+      playTone(250 + Math.min(placedPieces.length * 14, 320), 0.09, "triangle", 0.09);
+      activePiece = null;
+
+      setTimeout(() => {
+        if (running && !activePiece) spawnNextPiece();
+      }, 260);
+    }
+
+    function stepMove(dir) {
+      if (!running || !activePiece || activePiece.locked) return;
+      const minX = WORLD_WIDTH / 2 - PLATFORM_W * 1.45;
+      const maxX = WORLD_WIDTH / 2 + PLATFORM_W * 1.45;
+      activePiece.x = Math.max(minX, Math.min(maxX, activePiece.x + dir * STEP_X));
+      Body.setPosition(activePiece.body, { x: activePiece.x, y: activePiece.y });
+      playTone(460, 0.035, "sine", 0.04);
+    }
+
+    function pushPiece(dir) {
+      if (!running || !activePiece || activePiece.locked || activePiece.pushCooldown > 0) return;
+      const minX = WORLD_WIDTH / 2 - PLATFORM_W * 1.65;
+      const maxX = WORLD_WIDTH / 2 + PLATFORM_W * 1.65;
+      activePiece.x = Math.max(minX, Math.min(maxX, activePiece.x + dir * PUSH_X));
+      activePiece.pushCooldown = 12;
+      Body.setPosition(activePiece.body, { x: activePiece.x, y: activePiece.y });
+      Body.setVelocity(activePiece.body, { x: dir * 6, y: 0 });
+      playTone(620, 0.06, "sawtooth", 0.05);
+    }
+
+    function rotatePiece() {
+      if (!running || !activePiece || activePiece.locked) return;
+      activePiece.angle += Math.PI / 2;
+      Body.setAngle(activePiece.body, activePiece.angle);
+      playTone(540, 0.04, "triangle", 0.05);
+    }
+
+    function getTowerTopY() {
+      let minY = PLATFORM_Y - PLATFORM_H / 2;
+      for (const b of placedPieces) {
+        if (b.bounds.min.y < minY) minY = b.bounds.min.y;
+      }
+      return minY;
+    }
+
+    function computeGhostY() {
+      if (!activePiece || activePiece.locked) return null;
+      const obstacles = [platform, ...placedPieces];
+      const startY = activePiece.y;
+      const maxScan = PLATFORM_Y + 80;
+
+      for (let testY = startY + 6; testY < maxScan; testY += 6) {
+        const probe = createCompoundBody(activePiece.def, activePiece.x, testY, activePiece.angle, activePiece.power, true);
+        const hit = obstacles.some((obs) => Matter.SAT.collides(probe, obs).collided);
+        if (hit) {
+          return testY - 6;
+        }
+      }
+      return PLATFORM_Y - PLATFORM_H / 2 - 20;
+    }
+
+    function updateHud() {
+      const topY = getTowerTopY();
+      const heightMeters = Math.max(0, (PLATFORM_Y - PLATFORM_H / 2 - topY) / 42);
+      hudHeight.textContent = `${heightMeters.toFixed(1)} m`;
+      hudCount.textContent = String(placedPieces.length);
+      if (heightMeters > bestMeters) {
+        bestMeters = heightMeters;
+        localStorage.setItem(STORAGE_KEY, bestMeters.toFixed(1));
+        hudBest.textContent = `${bestMeters.toFixed(1)} m`;
+      }
+    }
+
+    function gameOver(reason) {
+      running = false;
+      updateHud();
+      ovTitle.textContent = "Tornet föll!";
+      ovText.innerHTML = `${reason}<br>Sluthöjd: <strong>${hudHeight.textContent}</strong> • Rekord: <strong>${bestMeters.toFixed(1)} m</strong>`;
+      overlay.classList.remove("hidden");
+      btnStart.textContent = "Spela igen";
+      playTone(150, 0.25, "sawtooth", 0.09);
+    }
+
+    function update() {
+      if (!running) return;
+
+      Engine.update(engine, 1000 / 60);
+
+      if (activePiece && !activePiece.locked) {
+        if (activePiece.pushCooldown > 0) activePiece.pushCooldown -= 1;
+        const speed = activePiece.fastDrop ? 10.5 : FALL_SPEED_BASE + Math.min(placedPieces.length * 0.03, 1.5);
+        activePiece.y += speed;
+        Body.setPosition(activePiece.body, { x: activePiece.x, y: activePiece.y });
+
+        // Kontrollera överlappning mot redan placerade bitar eller plattform
+        const obstacles = [platform, ...placedPieces];
+        for (const obs of obstacles) {
+          if (Matter.SAT.collides(activePiece.body, obs).collided) {
+            lockActivePiece();
+            break;
+          }
+        }
+      }
+
+      // Kolla om placerade bitar fallit utanför
+      for (const b of placedPieces) {
+        if (b.bounds.min.y > FAIL_Y) {
+          gameOver("En bit tappades ner i avgrunden.");
+          return;
+        }
+      }
+
+      // Mjuk kamera som zoomar ut/följer uppåt
+      const targetCamY = Math.min(0, getTowerTopY() - 460);
+      cameraY += (targetCamY - cameraY) * 0.07;
+
+      updateHud();
+    }
+
+    function drawBody(body, isGhost = false) {
+      const meta = body.gameMeta || { color: "#cbd5e1" };
+      const parts = body.parts.length > 1 ? body.parts.slice(1) : [body];
+
+      ctx.save();
+      if (isGhost) {
+        ctx.globalAlpha = 0.26;
+        ctx.setLineDash([7, 5]);
+      }
+
+      for (const part of parts) {
+        ctx.beginPath();
+        const verts = part.vertices;
+        ctx.moveTo(verts[0].x, verts[0].y);
+        for (let i = 1; i < verts.length; i++) ctx.lineTo(verts[i].x, verts[i].y);
+        ctx.closePath();
+
+        ctx.fillStyle = isGhost ? "#ffffff" : meta.color;
+        ctx.fill();
+        ctx.lineWidth = isGhost ? 2 : 2.5;
+        ctx.strokeStyle = isGhost ? "#ffd166" : "rgba(12, 18, 30, 0.55)";
+        ctx.stroke();
+      }
+
+      if (!isGhost) {
+        ctx.translate(body.position.x, body.position.y);
+        ctx.rotate(body.angle);
+        // Enkla ögon
+        ctx.fillStyle = "#111827";
+        ctx.beginPath();
+        ctx.arc(-8, -3, 3.2, 0, Math.PI * 2);
+        ctx.arc(8, -3, 3.2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    function render() {
+      const viewW = window.innerWidth;
+      const viewH = window.innerHeight;
+
+      // Himmel-till-rymd gradient
+      const altitudeRatio = Math.min(1, Math.max(0, -cameraY / 900));
+      const grad = ctx.createLinearGradient(0, 0, 0, viewH);
+      grad.addColorStop(0, altitudeRatio > 0.55 ? "#090d1a" : "#1d3557");
+      grad.addColorStop(1, altitudeRatio > 0.55 ? "#1b2845" : "#457b9d");
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, viewW, viewH);
+
+      // Skala så hela bredden får plats (utzoomad känsla)
+      const scale = Math.min(viewW / WORLD_WIDTH, viewH / 980);
+      const offsetX = (viewW - WORLD_WIDTH * scale) / 2;
+      const offsetY = -cameraY * scale;
+
+      ctx.save();
+      ctx.translate(offsetX, offsetY);
+      ctx.scale(scale, scale);
+
+      // Plattform
+      ctx.fillStyle = "#334155";
+      ctx.strokeStyle = "#94a3b8";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.roundRect(
+        platform.bounds.min.x,
+        platform.bounds.min.y,
+        PLATFORM_W,
+        PLATFORM_H,
+        10
+      );
+      ctx.fill();
+      ctx.stroke();
+
+      // Ghost-indikator för hela bitens landning
+      if (activePiece && !activePiece.locked) {
+        const ghostY = computeGhostY();
+        if (ghostY !== null) {
+          const ghostBody = createCompoundBody(
+            activePiece.def,
+            activePiece.x,
+            ghostY,
+            activePiece.angle,
+            activePiece.power,
+            true
+          );
+          drawBody(ghostBody, true);
+        }
+        drawBody(activePiece.body, false);
+      }
+
+      // Placerade bitar
+      for (const b of placedPieces) drawBody(b, false);
+
+      ctx.restore();
+    }
+
+    function loop() {
+      update();
+      render();
+      requestAnimationFrame(loop);
+    }
+
+    // Kontroller
+    window.addEventListener("keydown", (e) => {
+      if (!running) return;
+      if (e.key === "ArrowLeft") {
+        e.preventDefault();
+        if (e.shiftKey) pushPiece(-1);
+        else stepMove(-1);
+      } else if (e.key === "ArrowRight") {
+        e.preventDefault();
+        if (e.shiftKey) pushPiece(1);
+        else stepMove(1);
+      } else if (e.key === "ArrowUp" || e.key.toLowerCase() === "r") {
+        e.preventDefault();
+        rotatePiece();
+      } else if (e.key === "ArrowDown" || e.key === " ") {
+        e.preventDefault();
+        if (activePiece) activePiece.fastDrop = true;
+      } else if (e.key.toLowerCase() === "a") {
+        pushPiece(-1);
+      } else if (e.key.toLowerCase() === "d") {
+        pushPiece(1);
+      }
+    });
+
+    window.addEventListener("keyup", (e) => {
+      if (e.key === "ArrowDown" || e.key === " ") {
+        if (activePiece) activePiece.fastDrop = false;
+      }
+    });
+
+    document.getElementById("btnLeft").addEventListener("pointerdown", () => stepMove(-1));
+    document.getElementById("btnRight").addEventListener("pointerdown", () => stepMove(1));
+    document.getElementById("btnRot").addEventListener("pointerdown", rotatePiece);
+    document.getElementById("btnPushL").addEventListener("pointerdown", () => pushPiece(-1));
+    document.getElementById("btnPushR").addEventListener("pointerdown", () => pushPiece(1));
+
+    canvas.addEventListener("pointerdown", (e) => {
+      if (!running || !activePiece) return;
+      const now = Date.now();
+      const rect = canvas.getBoundingClientRect();
+      const dir = e.clientX < rect.left + rect.width / 2 ? -1 : 1;
+      if (now - lastTapTime < 240) {
+        pushPiece(dir);
+      } else {
+        stepMove(dir);
+      }
+      lastTapTime = now;
+    });
+
+    btnStart.addEventListener("click", () => {
+      overlay.classList.add("hidden");
+      resetGame();
+      running = true;
+    });
+
+    resetGame();
+    render();
+    loop();
+  </script>
+</body>
+</html>
