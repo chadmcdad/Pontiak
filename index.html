@@ -4,14 +4,18 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Pontiak</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Luckiest+Guy&display=swap" rel="stylesheet">
   <script src="https://cdnjs.cloudflare.com/ajax/libs/matter-js/0.20.0/matter.min.js"></script>
   <style>
     :root {
       --glass: rgba(8, 13, 24, 0.78);
-      --glass-strong: rgba(8, 13, 24, 0.96);
+      --glass-strong: rgba(255, 250, 238, 0.96);
       --border: rgba(248, 250, 252, 0.16);
       --ink: #f8fafc;
-      --muted: rgba(203, 213, 225, 0.76);
+      --ink-dark: #1e1435;
+      --muted: rgba(203, 213, 225, 0.78);
       --gold: #f5c451;
       --teal: #4fd1c5;
       --rose: #fb7185;
@@ -20,7 +24,7 @@
     html, body {
       margin: 0; padding: 0; width: 100%; height: 100%;
       overflow: hidden; background: #060b14;
-      font-family: "Inter", system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      font-family: "Fredoka", system-ui, -apple-system, sans-serif;
       color: var(--ink);
     }
     canvas { display: block; width: 100%; height: 100%; }
@@ -37,11 +41,16 @@
       padding: 8px 16px; flex-wrap: wrap;
       box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
     }
-    .stat { display: flex; align-items: baseline; gap: 5px; font-size: 10px; letter-spacing: 0.09em; text-transform: uppercase; color: var(--muted); }
-    .stat strong { font-size: 14px; font-weight: 800; color: var(--ink); font-variant-numeric: tabular-nums; }
+    .stat { display: flex; align-items: baseline; gap: 5px; font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+    .stat strong { font-size: 14px; font-weight: 700; color: var(--ink); font-variant-numeric: tabular-nums; }
     .stat.best strong { color: var(--gold); }
     .stat.mode strong { color: var(--teal); text-transform: none; }
     .stat.shards strong { color: #fde68a; }
+    .stat.bonus strong {
+      background: linear-gradient(90deg, #ff5f6d, #ffc371, #55efc4, #74b9ff, #d980fa);
+      -webkit-background-clip: text; background-clip: text; color: transparent;
+      font-weight: 800;
+    }
     .divider { width: 1px; height: 16px; background: var(--border); }
 
     .right-hud { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; pointer-events: auto; }
@@ -52,6 +61,11 @@
       padding: 7px 12px; font-size: 12px; font-weight: 700; color: var(--ink);
       box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
     }
+    .hearts-chip { display: flex; align-items: center; gap: 5px; padding: 6px 10px; }
+    .heart { width: 15px; height: 15px; display: inline-flex; transition: transform 180ms ease, filter 180ms ease; }
+    .heart svg { width: 100%; height: 100%; }
+    .heart.alive svg { fill: #ef4444; stroke: #450a0a; stroke-width: 1.6; filter: drop-shadow(0 0 6px rgba(239, 68, 68, 0.45)); }
+    .heart.lost svg { fill: #111827; stroke: #030712; stroke-width: 1.6; transform: scale(0.92); opacity: 0.9; }
     .event-chip { border-color: rgba(245, 196, 81, 0.55); color: var(--gold); }
     .esc-hint { cursor: pointer; color: var(--muted); }
     .esc-hint:hover { color: var(--ink); border-color: rgba(255,255,255,0.38); }
@@ -72,118 +86,181 @@
       align-items: center; gap: 3px; z-index: 10; pointer-events: none;
       box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
     }
-    .preview-label { font-size: 10px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); font-weight: 800; }
-    .preview-qual { font-size: 11px; font-weight: 800; letter-spacing: 0.03em; }
+    .preview-label { font-size: 10px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); font-weight: 700; }
+    .preview-qual { font-size: 11px; font-weight: 700; letter-spacing: 0.03em; }
     #nextCanvas { width: 96px; height: 58px; display: block; }
 
+    /* Happier Rainbow Menu Overlay */
     .overlay {
       position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;
-      background: rgba(4, 8, 15, 0.74); backdrop-filter: blur(10px);
+      background:
+        radial-gradient(circle at 18% 20%, rgba(255, 118, 180, 0.35), transparent 45%),
+        radial-gradient(circle at 82% 18%, rgba(86, 204, 242, 0.35), transparent 45%),
+        radial-gradient(circle at 50% 88%, rgba(255, 224, 102, 0.35), transparent 50%),
+        rgba(20, 14, 42, 0.52);
+      backdrop-filter: blur(8px);
       z-index: 20; padding: 16px;
     }
     .overlay.hidden { display: none; }
     .card {
-      width: min(600px, 100%); max-height: 92vh; overflow-y: auto;
-      background: var(--glass-strong); border: 1.5px solid var(--border);
-      border-radius: 22px; padding: 24px; text-align: center;
-      box-shadow: 0 28px 80px rgba(0, 0, 0, 0.7);
+      position: relative; overflow: hidden;
+      width: min(620px, 100%); max-height: 92vh; overflow-y: auto;
+      background: linear-gradient(180deg, #fffdf4 0%, #fff4e0 55%, #ffeefa 100%);
+      border: 4px solid #231442;
+      border-radius: 28px; padding: 26px 24px 22px; text-align: center;
+      color: var(--ink-dark);
+      box-shadow: 0 12px 0 #231442, 0 28px 65px rgba(24, 10, 52, 0.55);
     }
-    .eyebrow { font-size: 11px; letter-spacing: 0.2em; text-transform: uppercase; color: var(--gold); font-weight: 800; margin-bottom: 6px; }
-    .card h1 { margin: 0 0 8px; font-size: 28px; letter-spacing: -0.02em; }
-    .card p { margin: 0 0 14px; color: var(--muted); font-size: 13px; line-height: 1.55; }
+    .card::before {
+      content: ""; position: absolute; top: 0; left: 0; right: 0; height: 10px;
+      background: linear-gradient(90deg, #ff4757, #ffa502, #ffe600, #2ed573, #1e90ff, #a55eea, #ff6b81);
+    }
+    .eyebrow {
+      display: inline-block;
+      font-family: "Luckiest Guy", "Fredoka", cursive;
+      font-size: 16px; letter-spacing: 0.1em; text-transform: uppercase;
+      color: #ff4757;
+      text-shadow: 2px 2px 0 #231442;
+      margin-bottom: 2px;
+    }
+    .fun-title {
+      margin: 2px 0 8px;
+      font-family: "Luckiest Guy", "Fredoka", cursive;
+      font-size: clamp(34px, 6vw, 48px);
+      line-height: 1.05; letter-spacing: 0.03em;
+      display: flex; justify-content: center; flex-wrap: wrap; gap: 2px;
+    }
+    .fun-title span {
+      display: inline-block;
+      -webkit-text-stroke: 2px #231442;
+      text-shadow: 4px 4px 0 #231442;
+      transform: rotate(var(--tilt, 0deg));
+    }
+    .fun-title .c1 { color: #2cb5ff; --tilt: -4deg; }
+    .fun-title .c2 { color: #ff7eb6; --tilt: 3deg; }
+    .fun-title .c3 { color: #19b85b; --tilt: -3deg; }
+    .fun-title .c4 { color: #ffbe2e; --tilt: 4deg; }
+    .fun-title .c5 { color: #c77dff; --tilt: -2deg; }
+    .fun-title .c6 { color: #ff5d5d; --tilt: 3deg; }
+    .card p { margin: 0 0 14px; color: #4a3a6b; font-size: 14px; font-weight: 600; line-height: 1.45; }
 
     .tabs {
-      display: grid; grid-template-columns: 1fr 1fr; gap: 6px;
-      background: rgba(255,255,255,0.05); padding: 4px; border-radius: 12px; margin-bottom: 14px;
+      display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
+      background: rgba(35, 20, 66, 0.08); padding: 5px; border-radius: 16px; margin-bottom: 14px;
+      border: 2px solid #231442;
     }
     .tab-btn {
-      appearance: none; border: 0; background: transparent; color: var(--muted);
-      border-radius: 9px; padding: 8px; font-size: 12px; font-weight: 700; cursor: pointer;
+      appearance: none; border: 2px solid transparent; background: transparent; color: #4a3a6b;
+      border-radius: 12px; padding: 8px; font-family: "Fredoka", sans-serif; font-size: 13px; font-weight: 700; cursor: pointer;
     }
-    .tab-btn.active { background: rgba(245, 196, 81, 0.2); color: var(--gold); }
+    .tab-btn.active {
+      background: linear-gradient(90deg, #ffe066, #ff9f43);
+      color: #231442; border-color: #231442;
+      box-shadow: 0 3px 0 #231442;
+    }
 
     .selector-label {
-      text-align: left; font-size: 10px; font-weight: 800; letter-spacing: 0.14em;
-      text-transform: uppercase; color: var(--muted); margin: 10px 0 6px;
+      text-align: left; font-family: "Luckiest Guy", "Fredoka", cursive;
+      font-size: 13px; letter-spacing: 0.08em; text-transform: uppercase;
+      color: #6c3fd1; margin: 10px 0 6px;
     }
     .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
     .row-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
     .pick-btn {
-      appearance: none; border: 1.5px solid var(--border); background: rgba(255,255,255,0.04);
-      color: var(--ink); border-radius: 12px; padding: 10px 8px; cursor: pointer;
+      appearance: none; border: 2.5px solid #231442; background: #ffffff;
+      color: #231442; border-radius: 14px; padding: 10px 8px; cursor: pointer;
+      box-shadow: 0 4px 0 #231442; transition: transform 100ms ease, box-shadow 100ms ease;
+      font-family: "Fredoka", sans-serif;
     }
-    .pick-btn strong { display: block; font-size: 12px; margin-bottom: 2px; }
-    .pick-btn span { display: block; font-size: 10px; color: var(--muted); }
-    .pick-btn.active { border-color: var(--gold); background: rgba(245, 196, 81, 0.16); }
+    .pick-btn:active { transform: translateY(2px); box-shadow: 0 2px 0 #231442; }
+    .pick-btn strong { display: block; font-size: 13px; margin-bottom: 2px; }
+    .pick-btn span { display: block; font-size: 10px; color: #5b4b7a; font-weight: 600; }
+    .pick-btn.active {
+      background: linear-gradient(135deg, #d4f8e8 0%, #fff3b0 50%, #ffd6ec 100%);
+      border-color: #231442;
+    }
 
     .tree-wrap {
       position: relative; width: 100%; height: 268px;
-      background: radial-gradient(circle at 50% 72%, rgba(45, 212, 191, 0.12), rgba(5, 9, 18, 0.94));
-      border: 1.5px solid var(--border); border-radius: 16px; overflow: hidden; margin-bottom: 10px;
+      background: radial-gradient(circle at 50% 72%, rgba(45, 212, 191, 0.2), rgba(20, 14, 42, 0.94));
+      border: 3px solid #231442; border-radius: 16px; overflow: hidden; margin-bottom: 10px;
     }
     .tree-svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
     .tree-node {
       position: absolute; transform: translate(-50%, -50%);
       width: 34px; height: 34px; border-radius: 50%;
-      border: 2px solid rgba(255,255,255,0.25); background: #0f172a; color: var(--muted);
+      border: 2px solid rgba(255,255,255,0.28); background: #1e1435; color: #cbd5e1;
       cursor: pointer; display: flex; align-items: center; justify-content: center;
     }
     .tree-node svg { width: 16px; height: 16px; stroke: currentColor; fill: none; stroke-width: 2; }
     .tree-node.keystone { width: 42px; height: 42px; border-radius: 10px; transform: translate(-50%, -50%) rotate(45deg); }
     .tree-node.keystone > svg { transform: rotate(-45deg); }
-    .tree-node.unlocked { border-color: var(--gold); color: #090d16; background: var(--gold); }
-    .tree-node.available { border-color: var(--teal); color: var(--teal); }
+    .tree-node.unlocked { border-color: #ffe066; color: #231442; background: #ffe066; }
+    .tree-node.available { border-color: #4fd1c5; color: #4fd1c5; }
     .tree-node.selected { outline: 2px solid #fff; outline-offset: 2px; }
 
     .node-info {
       display: flex; justify-content: space-between; align-items: center; gap: 10px;
-      text-align: left; padding: 10px 12px; border-radius: 12px;
-      background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.09);
+      text-align: left; padding: 10px 12px; border-radius: 14px;
+      background: #ffffff; border: 2.5px solid #231442;
       margin-bottom: 12px; min-height: 56px;
     }
-    .node-info strong { display: block; font-size: 13px; color: var(--gold); }
-    .node-info span { display: block; font-size: 11px; color: var(--muted); }
+    .node-info strong { display: block; font-size: 13px; color: #e03e52; }
+    .node-info span { display: block; font-size: 11px; color: #4a3a6b; }
     .buy-btn {
-      appearance: none; border: 1px solid rgba(245, 196, 81, 0.55);
-      background: rgba(245, 196, 81, 0.16); color: var(--gold);
+      appearance: none; border: 2px solid #231442;
+      background: #ffe066; color: #231442;
       border-radius: 10px; padding: 7px 13px; font-size: 12px; font-weight: 700; cursor: pointer;
+      box-shadow: 0 3px 0 #231442;
     }
-    .buy-btn:disabled { opacity: 0.35; cursor: default; border-color: var(--border); color: var(--muted); background: transparent; }
+    .buy-btn:disabled { opacity: 0.4; cursor: default; box-shadow: none; background: #e5e7eb; }
 
     .boon-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; text-align: left; margin-top: 10px; }
     .boon-card {
-      appearance: none; border: 1.5px solid var(--border); background: rgba(255,255,255,0.05);
-      color: var(--ink); border-radius: 16px; padding: 14px; text-align: left; cursor: pointer;
+      appearance: none; border: 2.5px solid #231442; background: #ffffff;
+      color: #231442; border-radius: 16px; padding: 14px; text-align: left; cursor: pointer;
+      box-shadow: 0 5px 0 #231442;
     }
-    .boon-card.power { border-color: rgba(251, 113, 133, 0.5); }
-    .boon-card.safety { border-color: rgba(79, 209, 197, 0.5); }
+    .boon-card.power { background: #fff0f3; }
+    .boon-card.safety { background: #ecfdf5; }
     .boon-tag {
-      display: inline-block; font-size: 10px; font-weight: 800; letter-spacing: 0.12em;
+      display: inline-block; font-size: 10px; font-weight: 800; letter-spacing: 0.1em;
       text-transform: uppercase; margin-bottom: 5px; padding: 2px 8px; border-radius: 999px;
+      border: 1.5px solid #231442;
     }
-    .boon-card.power .boon-tag { background: rgba(251, 113, 133, 0.2); color: #fda4af; }
-    .boon-card.safety .boon-tag { background: rgba(79, 209, 197, 0.18); color: var(--teal); }
+    .boon-card.power .boon-tag { background: #ff8fa3; color: #231442; }
+    .boon-card.safety .boon-tag { background: #6ee7b7; color: #231442; }
     .boon-card strong { display: block; font-size: 14px; margin-bottom: 3px; }
-    .boon-card span { font-size: 12px; color: var(--muted); display: block; }
+    .boon-card span { font-size: 12px; color: #4a3a6b; display: block; }
 
     .btn {
-      appearance: none; border: 0; border-radius: 14px; padding: 12px 20px;
-      font-size: 14px; font-weight: 800; cursor: pointer; background: var(--gold); color: #090d16; width: 100%;
+      appearance: none; border: 3px solid #231442; border-radius: 16px; padding: 13px 20px;
+      font-family: "Luckiest Guy", "Fredoka", cursive;
+      font-size: 20px; letter-spacing: 0.06em; cursor: pointer;
+      background: linear-gradient(90deg, #ff6b81, #ffa502, #ffe600, #2ed573, #1e90ff);
+      color: #231442; width: 100%;
+      box-shadow: 0 6px 0 #231442;
+      transition: transform 100ms ease, box-shadow 100ms ease;
     }
-    .btn.secondary { background: rgba(255,255,255,0.08); color: var(--ink); border: 1px solid var(--border); margin-top: 8px; }
+    .btn:active { transform: translateY(3px); box-shadow: 0 3px 0 #231442; }
+    .btn.secondary {
+      font-family: "Fredoka", sans-serif; font-size: 14px; font-weight: 700;
+      background: #ffffff; color: #231442; border: 2.5px solid #231442; margin-top: 8px;
+      box-shadow: 0 4px 0 #231442;
+    }
 
     .binds { text-align: left; display: flex; flex-direction: column; gap: 6px; margin: 12px 0 14px; }
     .bind-row {
       display: flex; justify-content: space-between; align-items: center;
       padding: 6px 10px; border-radius: 10px;
-      background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08); font-size: 12px;
+      background: #ffffff; border: 2px solid #231442; font-size: 12px; color: #231442; font-weight: 600;
     }
     .bind-btn {
-      appearance: none; border: 1px solid var(--border); background: rgba(15,23,42,0.9);
-      color: var(--gold); border-radius: 8px; padding: 4px 10px; font-size: 11px; font-weight: 700; min-width: 90px; cursor: pointer;
+      appearance: none; border: 2px solid #231442; background: #ffe066;
+      color: #231442; border-radius: 8px; padding: 4px 10px; font-size: 11px; font-weight: 700; min-width: 90px; cursor: pointer;
     }
-    .bind-btn.listening { border-color: var(--teal); color: var(--teal); }
-    .muted-note { font-size: 11px; color: var(--muted); margin-top: 10px; }
+    .bind-btn.listening { background: #74b9ff; }
+    .muted-note { font-size: 11px; color: #5b4b7a; margin-top: 12px; font-weight: 600; }
     .hidden { display: none !important; }
   </style>
 </head>
@@ -196,12 +273,15 @@
       <div class="divider"></div>
       <div class="stat">Pieces<strong id="hudCount">0</strong></div>
       <div class="divider"></div>
+      <div class="stat bonus">Bonus<strong id="hudBonus">0</strong></div>
+      <div class="divider"></div>
       <div class="stat best">Best<strong id="hudBest">0.0</strong></div>
       <div class="divider"></div>
       <div class="stat shards">Shards<strong id="hudShards">0</strong></div>
     </div>
     <div class="right-hud">
       <div class="right-row">
+        <div class="chip hearts-chip" id="heartsRow" aria-label="Lives"></div>
         <div class="chip event-chip hidden" id="hudEvent"></div>
         <div class="chip" id="hudPower">Normal</div>
         <button class="chip esc-hint" id="btnMenu" type="button">Esc</button>
@@ -221,8 +301,8 @@
   <div class="overlay" id="overlay">
     <div class="card">
       <div class="eyebrow">Pontiak</div>
-      <h1 id="ovTitle">Big Height!</h1>
-      <p id="ovText">Grid-true polyominoes, heavier Nordic ink shading, and separate progression for each mode.</p>
+      <h1 class="fun-title" id="ovTitle"></h1>
+      <p id="ovText">Bugs fly in with heavy blocks! Catch rare <strong>Rainbow Blocks</strong> for extra points!</p>
 
       <div class="tabs">
         <button class="tab-btn active" data-tab="run" type="button">Run Setup</button>
@@ -245,12 +325,12 @@
 
         <div class="selector-label">Difficulty</div>
         <div class="row-3">
-          <button class="pick-btn" data-diff="easy"><strong>Easy</strong><span>0.5× Shards</span></button>
-          <button class="pick-btn active" data-diff="normal"><strong>Normal</strong><span>1.0× Shards</span></button>
-          <button class="pick-btn" data-diff="hard"><strong>Hard</strong><span>1.35× Shards</span></button>
+          <button class="pick-btn" data-diff="easy"><strong>Easy</strong><span>3 Lives · 0.5× Shards</span></button>
+          <button class="pick-btn active" data-diff="normal"><strong>Normal</strong><span>2 Lives · 1.0× Shards</span></button>
+          <button class="pick-btn" data-diff="hard"><strong>Hard</strong><span>1 Life · 1.35× Shards</span></button>
         </div>
 
-        <button class="btn" id="btnStart">Play</button>
+        <button class="btn" id="btnStart">Play!</button>
       </div>
 
       <div id="tabShop" class="hidden">
@@ -274,7 +354,7 @@
   <div class="overlay hidden" id="boonOverlay">
     <div class="card">
       <div class="eyebrow" id="boonCheckpointLabel">Checkpoint Reached</div>
-      <h1>Power or Safety</h1>
+      <h1 class="fun-title" id="boonTitle"></h1>
       <p>Choose one temporary effect for this run.</p>
       <div class="boon-grid" id="boonGrid"></div>
     </div>
@@ -283,7 +363,7 @@
   <div class="overlay hidden" id="pauseOverlay">
     <div class="card">
       <div class="eyebrow">Paused</div>
-      <h1>Controls &amp; Keybindings</h1>
+      <h1 class="fun-title" id="pauseTitle"></h1>
       <div class="binds" id="bindsList"></div>
       <button class="btn" id="btnResume">Resume</button>
       <button class="btn secondary" id="btnRestart">Restart Run</button>
@@ -293,6 +373,18 @@
 
   <script>
     const { Engine, World, Bodies, Body, Events, Collision, SAT } = Matter;
+
+    function setRainbowTitle(el, text) {
+      el.innerHTML = "";
+      const colors = ["c1", "c2", "c3", "c4", "c5", "c6"];
+      let idx = 0;
+      for (const ch of text) {
+        const span = document.createElement("span");
+        if (ch === " ") { span.innerHTML = "&nbsp;"; }
+        else { span.textContent = ch; span.className = colors[idx % colors.length]; idx++; }
+        el.appendChild(span);
+      }
+    }
 
     function bodiesCollide(a, b) {
       const pair = Collision ? Collision.collides(a, b) : SAT.collides(a, b);
@@ -319,8 +411,10 @@
     const hudPrimaryLabel = document.getElementById("hudPrimaryLabel");
     const hudHeight = document.getElementById("hudHeight");
     const hudCount = document.getElementById("hudCount");
+    const hudBonus = document.getElementById("hudBonus");
     const hudBest = document.getElementById("hudBest");
     const hudShards = document.getElementById("hudShards");
+    const heartsRow = document.getElementById("heartsRow");
     const hudEvent = document.getElementById("hudEvent");
     const hudPower = document.getElementById("hudPower");
     const boonStrip = document.getElementById("boonStrip");
@@ -342,6 +436,12 @@
     const nodeDesc = document.getElementById("nodeDesc");
     const btnUnlockNode = document.getElementById("btnUnlockNode");
 
+    setRainbowTitle(ovTitle, "Big Height!");
+    setRainbowTitle(document.getElementById("boonTitle"), "Power or Safety");
+    setRainbowTitle(document.getElementById("pauseTitle"), "Controls");
+
+    const HEART_SVG = '<svg viewBox="0 0 24 24"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>';
+
     // --- Modes, Maps, Difficulties ---
     let gameMode = "bigHeight";
     let currentMap = "fjord";
@@ -362,19 +462,20 @@
     }
 
     const DIFFS = {
-      easy:   { label: "Easy",   platformW: 440, platformH: 44, bumpers: true,  fallBase: 0.9,  slope: 0,     shardMult: 0.5 },
-      normal: { label: "Normal", platformW: 352, platformH: 44, bumpers: false, fallBase: 1.02, slope: 0,     shardMult: 1.0 },
-      hard:   { label: "Hard",   platformW: 264, platformH: 44, bumpers: false, fallBase: 1.18, slope: 0.018, shardMult: 1.35 }
+      easy:   { label: "Easy",   lives: 3, platformW: 440, platformH: 44, bumpers: true,  fallBase: 0.9,  slope: 0,     shardMult: 0.5 },
+      normal: { label: "Normal", lives: 2, platformW: 352, platformH: 44, bumpers: false, fallBase: 1.02, slope: 0,     shardMult: 1.0 },
+      hard:   { label: "Hard",   lives: 1, platformW: 264, platformH: 44, bumpers: false, fallBase: 1.18, slope: 0.018, shardMult: 1.35 }
     };
 
-    // --- WoW Classic Item Quality (used as gem/trim inlays) ---
+    // --- Item Quality + Rare Rainbow Block ---
     const QUALITIES = [
-      { id: "poor",      label: "Poor",      color: "#9d9d9d", weight: 16, frictionMult: 0.88, densityMult: 0.94, shardBonus: 0 },
-      { id: "common",    label: "Common",    color: "#e2e8f0", weight: 46, frictionMult: 1.0,  densityMult: 1.0,  shardBonus: 0 },
-      { id: "uncommon",  label: "Uncommon",  color: "#22c55e", weight: 22, frictionMult: 1.08, densityMult: 1.05, shardBonus: 0.05 },
-      { id: "rare",      label: "Rare",      color: "#3b82f6", weight: 10, frictionMult: 1.14, densityMult: 1.1,  shardBonus: 0.12 },
-      { id: "epic",      label: "Epic",      color: "#a855f7", weight: 4.5,frictionMult: 1.22, densityMult: 1.16, shardBonus: 0.25 },
-      { id: "legendary", label: "Legendary", color: "#f97316", weight: 1.5,frictionMult: 1.32, densityMult: 1.24, shardBonus: 0.5 }
+      { id: "poor",      label: "Poor",      color: "#9d9d9d", weight: 14, frictionMult: 0.90, densityMult: 0.96, shardBonus: 0,    bonusPts: 0 },
+      { id: "common",    label: "Common",    color: "#e2e8f0", weight: 42, frictionMult: 1.0,  densityMult: 1.0,  shardBonus: 0,    bonusPts: 0 },
+      { id: "uncommon",  label: "Uncommon",  color: "#22c55e", weight: 22, frictionMult: 1.08, densityMult: 1.06, shardBonus: 0.05, bonusPts: 0 },
+      { id: "rare",      label: "Rare",      color: "#3b82f6", weight: 10, frictionMult: 1.14, densityMult: 1.12, shardBonus: 0.12, bonusPts: 0 },
+      { id: "epic",      label: "Epic",      color: "#a855f7", weight: 5,  frictionMult: 1.22, densityMult: 1.18, shardBonus: 0.25, bonusPts: 0 },
+      { id: "legendary", label: "Legendary", color: "#f97316", weight: 2,  frictionMult: 1.32, densityMult: 1.26, shardBonus: 0.5,  bonusPts: 0 },
+      { id: "rainbow",   label: "RAINBOW!",  color: "#ff6b81", weight: 5,  frictionMult: 1.38, densityMult: 1.32, shardBonus: 0.85, bonusPts: 10 }
     ];
 
     function rollQuality() {
@@ -529,7 +630,7 @@
       }
     }
 
-    // --- Grid-True Polyominoes ---
+    // --- Grid-True Polyominoes (Heavier Physics!) ---
     const WORLD_WIDTH = 1000, PLATFORM_Y = 760, CELL = 44, MOVE_STEP = 0.5, MAX_GRID = 5.5, FAIL_Y = 1030;
     const BASE_MERRIER_LINE_Y = 500;
 
@@ -542,22 +643,36 @@
     ];
 
     const POWERS = [
-      { id: "normal", label: "Normal",    density: 0.0024 },
-      { id: "glue",   label: "Superglue", density: 0.0030 },
-      { id: "mini",   label: "Mini",      density: 0.0022 },
-      { id: "heavy",  label: "Tungsten",  density: 0.0095 }
+      { id: "normal", label: "Normal",    density: 0.0046 },
+      { id: "glue",   label: "Superglue", density: 0.0054 },
+      { id: "mini",   label: "Mini",      density: 0.0038 },
+      { id: "heavy",  label: "Tungsten",  density: 0.0155 }
     ];
+
+    const BUG_TYPES = ["bee", "ladybug", "beetle"];
 
     const stars = Array.from({ length: 85 }, (_, i) => ({ x: (i * 191) % 1000, y: (i * 83) % 520, r: 0.8 + (i % 3) * 0.55 }));
 
     let engine, world, platform, bumpers = [];
-    let placedPieces = [], particles = [], pushRings = [];
+    let placedPieces = [], particles = [], pushRings = [], floatingTexts = [], fleeingBugs = [];
     let activePiece = null, nextSpec = null;
     let pieceCounter = 0, running = false, paused = false, lockingNow = false;
     let cameraY = 0, cameraScale = 1, shake = 0, spawnTimer = null, tick = 0, aboveLineFrames = 0;
 
     let runState = {};
     let eventState = { active: false, telegraph: 0, remaining: 0, dir: 1 };
+
+    function renderHearts() {
+      heartsRow.innerHTML = "";
+      const maxLives = runState.maxLives || DIFFS[currentDiff].lives;
+      const lives = Math.max(0, runState.lives ?? maxLives);
+      for (let i = 0; i < maxLives; i++) {
+        const el = document.createElement("span");
+        el.className = `heart ${i < lives ? "alive" : "lost"}`;
+        el.innerHTML = HEART_SVG;
+        heartsRow.appendChild(el);
+      }
+    }
 
     function gridToX(g) { return WORLD_WIDTH / 2 + g * CELL; }
     function resize() {
@@ -568,11 +683,12 @@
     }
     window.addEventListener("resize", resize); resize();
 
-    function spawnParticles(x, y, color, count = 12) {
+    function spawnParticles(x, y, color, count = 12, rainbow = false) {
+      const palette = ["#ff4757", "#ffa502", "#ffe600", "#2ed573", "#1e90ff", "#a55eea", "#ff6b81"];
       for (let i = 0; i < count; i++) {
         const a = (Math.PI * 2 * i) / count + Math.random() * 0.4;
-        const s = 1.4 + Math.random() * 3.6;
-        particles.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 1.2, life: 1, size: 2.2 + Math.random() * 3.2, color });
+        const s = 1.6 + Math.random() * 4.2;
+        particles.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 1.4, life: 1, size: 2.5 + Math.random() * 3.5, color: rainbow ? palette[i % palette.length] : color });
       }
     }
 
@@ -586,8 +702,9 @@
       else if (Math.random() < (gameMode === "merrier" ? 0.16 + tStats.miniBonus : 0.1)) power = POWERS[2];
       else if ((pieceCounter + 1) % 5 === 0) power = Math.random() < 0.5 ? POWERS[1] : POWERS[3];
 
-      const fractured = Math.random() < 0.10;
-      return { shape, power, quality, fractured };
+      const fractured = quality.id !== "rainbow" && Math.random() < 0.10;
+      const bugType = BUG_TYPES[Math.floor(Math.random() * BUG_TYPES.length)];
+      return { shape, power, quality, fractured, bugType };
     }
 
     function rotateCells(cells, quarterTurns) {
@@ -603,13 +720,13 @@
     function createPolyominoBody(shape, x, y, rotTurns, power, quality, fractured, isSensor = false) {
       const unit = power.id === "mini" ? CELL * 0.68 : CELL;
       const iceActive = eventState.active && MAPS[currentMap].eventType === "ice";
-      const baseFriction = power.id === "glue" ? 1.0 : (iceActive ? 0.34 : 0.78);
+      const baseFriction = power.id === "glue" ? 1.0 : (iceActive ? 0.34 : 0.82);
       const opts = {
         density: power.density * quality.densityMult,
         friction: baseFriction * quality.frictionMult,
-        frictionStatic: power.id === "glue" ? 1.4 : 0.9,
-        restitution: power.id === "glue" ? 0.0 : 0.04,
-        frictionAir: power.id === "heavy" ? 0.03 : 0.014,
+        frictionStatic: power.id === "glue" ? 1.4 : 1.0,
+        restitution: 0.02,
+        frictionAir: power.id === "heavy" ? 0.022 : 0.01,
         isSensor
       };
       const rotated = rotateCells(shape.cells, rotTurns);
@@ -621,6 +738,14 @@
       return body;
     }
 
+    function drawRainbowFill(targetCtx, x, y, w, h, phase) {
+      const grad = targetCtx.createLinearGradient(x, y, x + w, y + h);
+      const shift = (phase * 0.015) % 1;
+      const stops = ["#ff4757", "#ffa502", "#ffe600", "#2ed573", "#1e90ff", "#a55eea", "#ff6b81"];
+      stops.forEach((c, i) => grad.addColorStop(((i / (stops.length - 1)) + shift) % 1, c));
+      return grad;
+    }
+
     function drawNextPreview() {
       nextCtx.clearRect(0, 0, nextCanvas.width, nextCanvas.height);
       if (!nextSpec) return;
@@ -629,36 +754,43 @@
       nextCtx.translate(96, 58);
       for (const [cx, cy] of nextSpec.shape.cells) {
         drawRoundRect(nextCtx, cx * unit - unit / 2 + 1, cy * unit - unit / 2 + 1, unit - 2, unit - 2, 4);
-        nextCtx.fillStyle = nextSpec.shape.fill;
+        nextCtx.fillStyle = nextSpec.quality.id === "rainbow"
+          ? drawRainbowFill(nextCtx, -40, -25, 80, 50, tick)
+          : nextSpec.shape.fill;
         nextCtx.fill();
         nextCtx.lineWidth = 2.2;
         nextCtx.strokeStyle = "#060a12";
         nextCtx.stroke();
       }
       nextCtx.restore();
-      nextQual.style.color = nextSpec.quality.color;
-      nextQual.textContent = nextSpec.quality.label + (nextSpec.fractured ? " · Fractured" : "");
+      nextQual.style.color = nextSpec.quality.id === "rainbow" ? "#ff9f43" : nextSpec.quality.color;
+      nextQual.textContent = nextSpec.quality.id === "rainbow"
+        ? "RAINBOW! (+10 pts)"
+        : nextSpec.quality.label + (nextSpec.fractured ? " · Fractured" : "");
     }
 
     function resetGame() {
       if (spawnTimer) { clearTimeout(spawnTimer); spawnTimer = null; }
       const d = DIFFS[currentDiff], tStats = getTreeStats();
-      engine = Engine.create({ gravity: { x: 0, y: 0.9 }, positionIterations: 10, velocityIterations: 8 });
+      engine = Engine.create({ gravity: { x: 0, y: 1.12 }, positionIterations: 12, velocityIterations: 10 });
       world = engine.world;
-      placedPieces = []; particles = []; pushRings = []; bumpers = [];
+      placedPieces = []; particles = []; pushRings = []; bumpers = []; floatingTexts = []; fleeingBugs = [];
       activePiece = null; pieceCounter = 0; aboveLineFrames = 0; lockingNow = false;
       cameraY = 0; cameraScale = 1; shake = 0; paused = false;
       eventState = { active: false, telegraph: 0, remaining: 0, dir: 1 };
 
       runState = {
+        maxLives: d.lives, lives: d.lives, bonusPoints: 0,
         stickyRemaining: 0, miniRemaining: 0, fallMult: 1,
         pushCells: 1.0, shardBonus: 1, qualityBonus: 0,
         anchorsLeft: tStats.anchors, clearedCheckpoints: [], boons: []
       };
+      hudBonus.textContent = "0";
+      renderHearts();
       renderBoonStrip();
 
       const platW = d.platformW + tStats.extraPlatW;
-      platform = Bodies.rectangle(WORLD_WIDTH / 2, PLATFORM_Y, platW, d.platformH, { isStatic: true, friction: 0.95, frictionStatic: 1.2, chamfer: { radius: 8 } });
+      platform = Bodies.rectangle(WORLD_WIDTH / 2, PLATFORM_Y, platW, d.platformH, { isStatic: true, friction: 0.98, frictionStatic: 1.3, chamfer: { radius: 8 } });
       platform.gameW = platW;
       if (d.slope) Body.setAngle(platform, d.slope);
       World.add(world, platform);
@@ -786,10 +918,13 @@
       World.add(world, body);
       activePiece = {
         shape: spec.shape, power: spec.power, quality: spec.quality, fractured: spec.fractured,
+        bugType: spec.bugType,
         body, gridX: 0, rotTurns: 0, visualX: startX, x: startX, y: spawnY,
         lungeOffset: 0, fastDrop: false, locked: false, lastPushAt: 0
       };
-      hudPower.textContent = `${spec.quality.label} · ${spec.power.label}${spec.fractured ? " (Fractured)" : ""}`;
+      hudPower.textContent = spec.quality.id === "rainbow"
+        ? "RAINBOW! +10 pts"
+        : `${spec.quality.label} · ${spec.power.label}${spec.fractured ? " (Fractured)" : ""}`;
     }
 
     function rebuildActiveBody(keepY) {
@@ -852,9 +987,21 @@
       if (!activePiece || activePiece.locked || lockingNow) return;
       lockingNow = true;
       activePiece.locked = true;
+
+      // Launch the carrying bug away happily!
+      const dir = Math.random() < 0.5 ? -1 : 1;
+      fleeingBugs.push({
+        type: activePiece.bugType,
+        x: activePiece.visualX,
+        y: activePiece.body.bounds.min.y - 34,
+        vx: dir * (5.2 + Math.random() * 2.5),
+        vy: -3.4 - Math.random() * 1.4,
+        life: 1
+      });
+
       const b = activePiece.body;
       Body.setStatic(b, false);
-      Body.setVelocity(b, { x: 0, y: isHardDrop ? 2.5 : 0.6 });
+      Body.setVelocity(b, { x: 0, y: isHardDrop ? 4.2 : 1.1 });
       Body.setAngularVelocity(b, 0);
 
       const grip = getTreeStats().glueGrip;
@@ -863,10 +1010,17 @@
         for (const p of placedPieces) Body.setAngularVelocity(p, p.angularVelocity * (1 - grip * 0.45));
       }
 
+      const isRainbow = activePiece.quality.id === "rainbow";
+      if (isRainbow) {
+        runState.bonusPoints += activePiece.quality.bonusPts;
+        hudBonus.textContent = String(runState.bonusPoints);
+        floatingTexts.push({ x: b.position.x, y: b.bounds.min.y - 16, text: `+${activePiece.quality.bonusPts} RAINBOW!`, life: 1.25 });
+      }
+
       runState.qualityBonus += activePiece.quality.shardBonus;
       placedPieces.push(b);
-      shake = Math.max(shake, isHardDrop ? 6 : 2.5);
-      spawnParticles(b.position.x, b.bounds.max.y - 4, activePiece.quality.color, 10);
+      shake = Math.max(shake, isHardDrop ? 9.5 : 4.2);
+      spawnParticles(b.position.x, b.bounds.max.y - 4, activePiece.quality.color, isRainbow ? 26 : 12, isRainbow);
 
       checkFracturedPieces();
       tickEventsOnLock();
@@ -892,29 +1046,38 @@
       running = false; paused = false;
       if (spawnTimer) { clearTimeout(spawnTimer); spawnTimer = null; }
       const d = DIFFS[currentDiff], tStats = getTreeStats();
+      const rainbowShards = Math.floor(runState.bonusPoints * 0.5);
       let earned = 0;
       if (gameMode === "bigHeight") {
         const h = currentHeightMeters();
         if (h > getBest()) setBest(h);
         if (h >= 8) earned = Math.max(1, Math.min(45, Math.floor((Math.pow(h - 6, 1.15) * 0.22 + placedPieces.length * 0.04) * d.shardMult * tStats.shardMult * runState.shardBonus * (1 + runState.qualityBonus * 0.1))));
-        ovText.innerHTML = `${reason}<br>Height: <strong>${h.toFixed(1)} m</strong> · Pieces: <strong>${placedPieces.length}</strong><br>Earned <strong>+${earned} Shards</strong>`;
+        earned += rainbowShards;
+        ovText.innerHTML = `${reason}<br>Height: <strong>${h.toFixed(1)} m</strong> · Pieces: <strong>${placedPieces.length}</strong> · Rainbow Bonus: <strong>+${runState.bonusPoints} pts</strong><br>Earned <strong>+${earned} Shards</strong>`;
       } else {
         const pcs = placedPieces.length;
         if (pcs > getBest()) setBest(pcs);
         if (pcs >= 6) earned = Math.max(1, Math.min(40, Math.floor(pcs * 0.35 * d.shardMult * tStats.shardMult * (1 + runState.qualityBonus * 0.1))));
-        ovText.innerHTML = `${reason}<br>Pieces packed: <strong>${pcs}</strong><br>Earned <strong>+${earned} Shards</strong>`;
+        earned += rainbowShards;
+        ovText.innerHTML = `${reason}<br>Pieces packed: <strong>${pcs}</strong> · Rainbow Bonus: <strong>+${runState.bonusPoints} pts</strong><br>Earned <strong>+${earned} Shards</strong>`;
       }
       setShards(getShards() + earned);
-      ovTitle.textContent = "Run Complete";
+      setRainbowTitle(ovTitle, "Run Complete!");
       document.querySelector('[data-tab="run"]').click();
       overlay.classList.remove("hidden");
-      document.getElementById("btnStart").textContent = "Play Again";
+      document.getElementById("btnStart").textContent = "Play Again!";
     }
 
     function update() {
       tick += 1;
-      for (let i = particles.length - 1; i >= 0; i--) { const p = particles[i]; p.x += p.vx; p.y += p.vy; p.vy += 0.15; p.life -= 0.04; if (p.life <= 0) particles.splice(i, 1); }
+      for (let i = particles.length - 1; i >= 0; i--) { const p = particles[i]; p.x += p.vx; p.y += p.vy; p.vy += 0.18; p.life -= 0.035; if (p.life <= 0) particles.splice(i, 1); }
       for (let i = pushRings.length - 1; i >= 0; i--) { pushRings[i].r += 3; pushRings[i].life -= 0.09; if (pushRings[i].life <= 0) pushRings.splice(i, 1); }
+      for (let i = floatingTexts.length - 1; i >= 0; i--) { floatingTexts[i].y -= 1.4; floatingTexts[i].life -= 0.022; if (floatingTexts[i].life <= 0) floatingTexts.splice(i, 1); }
+      for (let i = fleeingBugs.length - 1; i >= 0; i--) {
+        const bug = fleeingBugs[i];
+        bug.x += bug.vx; bug.y += bug.vy; bug.life -= 0.015;
+        if (bug.life <= 0) fleeingBugs.splice(i, 1);
+      }
       if (shake > 0) shake *= 0.84;
       if (!running || paused || !engine) return;
       Engine.update(engine, 1000 / 60);
@@ -925,7 +1088,7 @@
         activePiece.visualX += (activePiece.x - activePiece.visualX) * 0.55;
 
         const effPieces = Math.max(0, placedPieces.length - tStats.speedDelay);
-        let speed = (activePiece.fastDrop ? 9.0 : d.fallBase + Math.min(effPieces * 0.02, 1.25)) * runState.fallMult;
+        let speed = (activePiece.fastDrop ? 9.6 : d.fallBase + Math.min(effPieces * 0.02, 1.25)) * runState.fallMult;
 
         if (eventState.active && MAPS[currentMap].eventType === "updraft") speed *= 0.78;
 
@@ -939,7 +1102,7 @@
       }
 
       if (eventState.active && MAPS[currentMap].eventType === "wind") {
-        for (const b of placedPieces) Body.applyForce(b, b.position, { x: eventState.dir * 0.00018 * tStats.eventDamp, y: 0 });
+        for (const b of placedPieces) Body.applyForce(b, b.position, { x: eventState.dir * 0.00024 * tStats.eventDamp, y: 0 });
       }
 
       for (let i = placedPieces.length - 1; i >= 0; i--) {
@@ -949,7 +1112,18 @@
             runState.anchorsLeft -= 1;
             Body.setPosition(b, { x: WORLD_WIDTH / 2, y: getTowerTopY() - 90 });
             Body.setVelocity(b, { x: 0, y: 0 }); Body.setAngularVelocity(b, 0);
-          } else { gameOver("A piece fell into the fjord."); return; }
+          } else {
+            runState.lives -= 1;
+            renderHearts();
+            shake = Math.max(shake, 10);
+            spawnParticles(b.position.x, FAIL_Y - 12, "#ef4444", 18);
+            World.remove(world, b);
+            placedPieces.splice(i, 1);
+            if (runState.lives <= 0) {
+              gameOver("Out of lives — a piece fell into the fjord.");
+              return;
+            }
+          }
         }
       }
 
@@ -967,6 +1141,53 @@
         cameraY += (Math.min(0, (getTowerTopY() - 520) * targetZoom) - cameraY) * 0.07;
       }
       hudCount.textContent = String(placedPieces.length);
+    }
+
+    function drawBug(type, x, y, facing = 1, alpha = 1) {
+      const flap = Math.sin(tick * 0.55) * 0.55;
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.translate(x, y);
+      ctx.scale(facing, 1);
+
+      // Wings
+      ctx.save();
+      ctx.fillStyle = "rgba(255,255,255,0.82)";
+      ctx.strokeStyle = "#1e1435";
+      ctx.lineWidth = 1.8;
+      ctx.beginPath(); ctx.ellipse(-7, -11, 12, 7, -0.5 + flap, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.ellipse(7, -11, 12, 7, 0.5 - flap, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.restore();
+
+      // Body
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 17, 11, 0, 0, Math.PI * 2);
+      if (type === "bee") ctx.fillStyle = "#ffe066";
+      else if (type === "ladybug") ctx.fillStyle = "#ff4757";
+      else ctx.fillStyle = "#74b9ff";
+      ctx.fill();
+      ctx.lineWidth = 2.6;
+      ctx.strokeStyle = "#1e1435";
+      ctx.stroke();
+
+      // Stripes / Spots
+      ctx.fillStyle = "#1e1435";
+      if (type === "bee") {
+        ctx.fillRect(-7, -9, 4, 18);
+        ctx.fillRect(1, -10, 4, 20);
+      } else if (type === "ladybug") {
+        ctx.beginPath(); ctx.arc(-6, -2, 2.8, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(2, 3, 2.6, 0, Math.PI * 2); ctx.fill();
+      } else {
+        ctx.fillRect(-10, -2, 16, 3);
+      }
+
+      // Cute eye
+      ctx.fillStyle = "#ffffff";
+      ctx.beginPath(); ctx.arc(10, -2, 3.8, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#1e1435";
+      ctx.beginPath(); ctx.arc(11.2, -2, 1.8, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
     }
 
     function drawBody(body, isGhost = false, overrideX = null) {
@@ -996,19 +1217,24 @@
       }
       ctx.restore();
 
+      const isRainbow = meta.quality.id === "rainbow";
       for (const part of parts) {
         ctx.beginPath(); const v = part.vertices; ctx.moveTo(v[0].x + dx, v[0].y);
         for (let i = 1; i < v.length; i++) ctx.lineTo(v[i].x + dx, v[i].y);
         ctx.closePath();
-        ctx.fillStyle = meta.powerId === "heavy" ? "#526071" : (meta.powerId === "glue" ? "#b8447b" : meta.shape.fill);
+        if (isRainbow) {
+          ctx.fillStyle = drawRainbowFill(ctx, part.bounds.min.x + dx, part.bounds.min.y, 44, 44, tick);
+        } else {
+          ctx.fillStyle = meta.powerId === "heavy" ? "#526071" : (meta.powerId === "glue" ? "#b8447b" : meta.shape.fill);
+        }
         ctx.fill();
-        ctx.lineWidth = 2.6;
-        ctx.strokeStyle = "#060a12";
+        ctx.lineWidth = isRainbow ? 3.2 : 2.6;
+        ctx.strokeStyle = isRainbow ? "#ffffff" : "#060a12";
         ctx.stroke();
 
         const cx = part.position.x + dx, cy = part.position.y;
-        ctx.fillStyle = meta.quality.color;
-        ctx.beginPath(); ctx.arc(cx, cy, 4.2, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = isRainbow ? "#ffffff" : meta.quality.color;
+        ctx.beginPath(); ctx.arc(cx, cy, isRainbow ? 4.8 : 4.2, 0, Math.PI * 2); ctx.fill();
         ctx.lineWidth = 1.2; ctx.strokeStyle = "#060a12"; ctx.stroke();
       }
 
@@ -1050,7 +1276,7 @@
         ctx.fillStyle = fade;
         ctx.fillRect(0, 0, vw, vh * 0.35);
 
-        ctx.fillStyle = "rgba(5, 10, 19, 0.28)";
+        ctx.fillStyle = "rgba(5, 10, 19, 0.24)";
         ctx.fillRect(0, 0, vw, vh);
         ctx.restore();
       }
@@ -1064,11 +1290,6 @@
         ctx.fillStyle = "rgba(248, 250, 252, 0.35)";
         ctx.beginPath(); ctx.arc((s.x / 1000) * vw, (s.y / 520) * vh * 0.55, s.r, 0, Math.PI * 2); ctx.fill();
       }
-      const aur = ctx.createLinearGradient(0, vh * 0.08, 0, vh * 0.42);
-      aur.addColorStop(0, "rgba(79, 209, 197, 0.0)");
-      aur.addColorStop(0.5, "rgba(79, 209, 197, 0.14)");
-      aur.addColorStop(1, "rgba(168, 85, 247, 0.0)");
-      ctx.fillStyle = aur; ctx.fillRect(0, 0, vw, vh * 0.45);
 
       if (!platform) return;
 
@@ -1089,7 +1310,7 @@
         ctx.save(); ctx.setLineDash([8, 8]); ctx.strokeStyle = aboveLineFrames > 0 ? "#fb7185" : "#4fd1c5"; ctx.lineWidth = 2.5;
         ctx.beginPath(); ctx.moveTo(WORLD_WIDTH / 2 - 300, ly); ctx.lineTo(WORLD_WIDTH / 2 + 300, ly); ctx.stroke();
         ctx.setLineDash([]); ctx.fillStyle = aboveLineFrames > 0 ? "#fb7185" : "#4fd1c5";
-        ctx.font = "700 13px Inter, sans-serif"; ctx.fillText("TARGET LINE", WORLD_WIDTH / 2 + 308, ly + 4);
+        ctx.font = "700 13px Fredoka, sans-serif"; ctx.fillText("TARGET LINE", WORLD_WIDTH / 2 + 308, ly + 4);
         ctx.restore();
       }
 
@@ -1116,14 +1337,37 @@
           const ghost = createPolyominoBody(activePiece.shape, activePiece.x, gy, activePiece.rotTurns, activePiece.power, activePiece.quality, false, true);
           drawBody(ghost, true);
         }
-        drawBody(activePiece.body, false, activePiece.visualX + activePiece.lungeOffset);
+        const bx = activePiece.visualX + activePiece.lungeOffset;
+        const by = activePiece.body.bounds.min.y - 34 + Math.sin(tick * 0.16) * 4;
+        ctx.save();
+        ctx.setLineDash([4, 4]); ctx.strokeStyle = "rgba(255,255,255,0.6)"; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(bx, by + 10); ctx.lineTo(bx, activePiece.body.bounds.min.y + 4); ctx.stroke();
+        ctx.restore();
+        drawBody(activePiece.body, false, bx);
+        drawBug(activePiece.bugType, bx, by, 1, 1);
       }
+
       for (const b of placedPieces) drawBody(b, false);
+
+      for (const bug of fleeingBugs) drawBug(bug.type, bug.x, bug.y, bug.vx >= 0 ? 1 : -1, Math.max(0, bug.life));
 
       for (const p of particles) {
         ctx.globalAlpha = Math.max(0, p.life); ctx.fillStyle = p.color;
         ctx.beginPath(); ctx.arc(p.x, p.y, p.size * p.life, 0, Math.PI * 2); ctx.fill();
       }
+
+      for (const ft of floatingTexts) {
+        ctx.save();
+        ctx.globalAlpha = Math.min(1, Math.max(0, ft.life));
+        ctx.font = "700 22px 'Luckiest Guy', 'Fredoka', cursive";
+        ctx.textAlign = "center";
+        ctx.lineWidth = 5; ctx.strokeStyle = "#231442";
+        ctx.strokeText(ft.text, ft.x, ft.y);
+        ctx.fillStyle = "#ffe066";
+        ctx.fillText(ft.text, ft.x, ft.y);
+        ctx.restore();
+      }
+
       ctx.globalAlpha = 1; ctx.restore();
     }
 
@@ -1163,7 +1407,7 @@
       btn.addEventListener("click", () => {
         document.querySelectorAll("[data-gamemode]").forEach((b) => b.classList.remove("active"));
         btn.classList.add("active"); gameMode = btn.dataset.gamemode; selectedNodeId = "origin";
-        ovTitle.textContent = gameMode === "merrier" ? "The more the merrier!" : "Big Height!";
+        setRainbowTitle(ovTitle, gameMode === "merrier" ? "More Merrier!" : "Big Height!");
         renderTree();
       });
     });
