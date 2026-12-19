@@ -7,11 +7,11 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/matter-js/0.20.0/matter.min.js"></script>
   <style>
     :root {
-      --panel: rgba(12, 18, 32, 0.72);
-      --border: rgba(255, 255, 255, 0.16);
-      --text: #f8fafc;
-      --accent: #ffd166;
-      --accent-2: #4ecdc4;
+      --glass: rgba(10, 16, 29, 0.48);
+      --glass-border: rgba(255, 255, 255, 0.14);
+      --ink: #f8fafc;
+      --muted: rgba(226, 232, 240, 0.72);
+      --gold: #f7c95c;
     }
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
     html, body {
@@ -20,143 +20,164 @@
       width: 100%;
       height: 100%;
       overflow: hidden;
-      background: #0b1220;
-      font-family: ui-rounded, "SF Pro Rounded", system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
-      color: var(--text);
+      background: #0b1322;
+      font-family: "Inter", system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      color: var(--ink);
       touch-action: none;
     }
     canvas { display: block; width: 100%; height: 100%; }
 
+    /* Minimalistisk HUD */
     .hud {
       position: fixed;
-      top: 14px;
-      left: 14px;
-      right: 14px;
+      top: 16px;
+      left: 18px;
+      right: 18px;
       display: flex;
       justify-content: space-between;
-      align-items: flex-start;
-      gap: 10px;
+      align-items: center;
+      gap: 12px;
       pointer-events: none;
       z-index: 10;
     }
-    .hud-group { display: flex; gap: 8px; flex-wrap: wrap; }
-    .pill {
-      background: var(--panel);
-      border: 1px solid var(--border);
-      backdrop-filter: blur(12px);
-      border-radius: 16px;
-      padding: 8px 14px;
-      font-size: 11px;
-      letter-spacing: 0.04em;
-      text-transform: uppercase;
-      color: #cbd5e1;
-      line-height: 1.15;
-      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
+    .stats {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      background: var(--glass);
+      border: 1px solid var(--glass-border);
+      backdrop-filter: blur(14px);
+      border-radius: 999px;
+      padding: 8px 18px;
     }
-    .pill strong {
-      display: block;
-      margin-top: 2px;
-      font-size: 18px;
+    .stat {
+      display: flex;
+      align-items: baseline;
+      gap: 6px;
+      font-size: 12px;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+    .stat strong {
+      font-size: 16px;
+      font-weight: 700;
       letter-spacing: -0.01em;
-      text-transform: none;
-      color: var(--accent);
+      color: var(--ink);
       font-variant-numeric: tabular-nums;
     }
-    .pill.power strong { color: #7dd3fc; }
+    .stat.best strong { color: var(--gold); }
+    .divider { width: 1px; height: 14px; background: var(--glass-border); }
 
+    .power-chip {
+      background: var(--glass);
+      border: 1px solid var(--glass-border);
+      backdrop-filter: blur(14px);
+      border-radius: 999px;
+      padding: 8px 14px;
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.03em;
+      color: var(--ink);
+    }
+
+    /* Start / Game Over */
     .overlay {
       position: fixed;
       inset: 0;
       display: flex;
       align-items: center;
       justify-content: center;
-      background: radial-gradient(circle at 50% 35%, rgba(30, 58, 95, 0.45), rgba(7, 11, 20, 0.82));
-      backdrop-filter: blur(8px);
+      background: rgba(7, 11, 20, 0.56);
+      backdrop-filter: blur(10px);
       z-index: 20;
       padding: 20px;
     }
     .overlay.hidden { display: none; }
     .card {
-      width: min(450px, 100%);
-      background: linear-gradient(180deg, rgba(24, 35, 58, 0.96), rgba(14, 21, 36, 0.98));
-      border: 1px solid rgba(255, 255, 255, 0.18);
-      border-radius: 26px;
+      width: min(400px, 100%);
+      background: rgba(15, 23, 40, 0.88);
+      border: 1px solid var(--glass-border);
+      border-radius: 24px;
       padding: 28px 24px;
       text-align: center;
-      box-shadow: 0 28px 80px rgba(0, 0, 0, 0.6);
+      box-shadow: 0 24px 70px rgba(0, 0, 0, 0.55);
     }
-    .badge {
-      display: inline-block;
-      padding: 4px 10px;
-      border-radius: 999px;
-      background: rgba(255, 209, 102, 0.16);
-      border: 1px solid rgba(255, 209, 102, 0.35);
-      color: var(--accent);
-      font-size: 12px;
+    .eyebrow {
+      font-size: 11px;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--gold);
+      margin-bottom: 8px;
       font-weight: 700;
-      margin-bottom: 10px;
     }
-    .card h1 { margin: 0 0 8px; font-size: 34px; letter-spacing: -0.02em; }
-    .card p { margin: 0 0 20px; color: #cbd5e1; font-size: 14px; line-height: 1.55; }
+    .card h1 { margin: 0 0 10px; font-size: 32px; font-weight: 700; letter-spacing: -0.02em; }
+    .card p { margin: 0 0 22px; color: var(--muted); font-size: 14px; line-height: 1.6; }
     .btn {
       appearance: none;
       border: 0;
-      border-radius: 16px;
-      padding: 14px 22px;
-      font-size: 16px;
-      font-weight: 800;
+      border-radius: 999px;
+      padding: 13px 22px;
+      font-size: 15px;
+      font-weight: 700;
       cursor: pointer;
-      background: linear-gradient(180deg, #ffe08a, #f5b935);
-      color: #131824;
+      background: var(--gold);
+      color: #111827;
       width: 100%;
-      box-shadow: 0 10px 24px rgba(245, 185, 53, 0.3);
-      transition: transform 0.1s ease;
+      transition: transform 0.1s ease, filter 0.15s ease;
     }
+    .btn:hover { filter: brightness(1.05); }
     .btn:active { transform: scale(0.98); }
 
+    /* Slank kontrollrad */
     .touch-bar {
       position: fixed;
-      bottom: 14px;
+      bottom: 16px;
       left: 50%;
       transform: translateX(-50%);
-      width: min(620px, calc(100% - 24px));
+      width: min(520px, calc(100% - 28px));
       display: grid;
-      grid-template-columns: repeat(5, 1fr);
+      grid-template-columns: 1.15fr 1fr 1fr 1fr 1.15fr;
       gap: 8px;
       z-index: 10;
     }
     .tbtn {
       appearance: none;
-      border: 1px solid var(--border);
-      background: var(--panel);
-      color: var(--text);
-      border-radius: 16px;
-      padding: 13px 8px;
-      font-size: 15px;
-      font-weight: 800;
-      backdrop-filter: blur(12px);
-      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.3);
+      border: 1px solid var(--glass-border);
+      background: var(--glass);
+      color: var(--ink);
+      border-radius: 999px;
+      padding: 11px 8px;
+      font-size: 14px;
+      font-weight: 600;
+      backdrop-filter: blur(14px);
       touch-action: manipulation;
       transition: transform 0.08s ease, background 0.12s ease;
     }
-    .tbtn:active { background: rgba(255, 209, 102, 0.25); transform: translateY(2px); }
+    .tbtn:active { background: rgba(255, 255, 255, 0.2); transform: translateY(1px); }
     .tbtn.push {
-      border-color: rgba(255, 209, 102, 0.5);
-      color: var(--accent);
-      background: rgba(34, 29, 18, 0.78);
+      color: var(--gold);
+      border-color: rgba(247, 201, 92, 0.35);
+    }
+
+    @media (max-width: 560px) {
+      .stats { gap: 10px; padding: 7px 13px; }
+      .stat { font-size: 10px; gap: 4px; }
+      .stat strong { font-size: 14px; }
+      .power-chip { padding: 7px 11px; font-size: 11px; }
     }
   </style>
 </head>
 <body>
   <div class="hud">
-    <div class="hud-group">
-      <div class="pill">Höjd<strong id="hudHeight">0.0 m</strong></div>
-      <div class="pill">Bitar<strong id="hudCount">0</strong></div>
-      <div class="pill">Rekord<strong id="hudBest">0.0 m</strong></div>
+    <div class="stats">
+      <div class="stat">Höjd<strong id="hudHeight">0.0 m</strong></div>
+      <div class="divider"></div>
+      <div class="stat">Bitar<strong id="hudCount">0</strong></div>
+      <div class="divider"></div>
+      <div class="stat best">Rekord<strong id="hudBest">0.0 m</strong></div>
     </div>
-    <div class="hud-group">
-      <div class="pill power">Power-up<strong id="hudPower">Normal</strong></div>
-    </div>
+    <div class="power-chip" id="hudPower">Normal</div>
   </div>
 
   <canvas id="game"></canvas>
@@ -171,14 +192,13 @@
 
   <div class="overlay" id="overlay">
     <div class="card">
-      <div class="badge">FYSIK-TORNET</div>
+      <div class="eyebrow">Fysik-pussel</div>
       <h1 id="ovTitle">Pontiak</h1>
       <p id="ovText">
-        Bygg så högt du vågar innan tornet välter. Flytta med <strong>← / →</strong>, gör snabb push med
-        <strong>Shift + ←/→</strong> (eller <strong>« Push / Push »</strong>), rotera med <strong>↑ / R</strong>
-        och snabb-droppa med <strong>↓ / Space</strong>.
+        Stapla bitar med olika material och vikt. Flytta med <strong>← / →</strong>, pusha med
+        <strong>Shift + ←/→</strong> eller knapparna, rotera med <strong>↑ / R</strong> och droppa snabbare med <strong>↓ / Space</strong>.
       </p>
-      <button class="btn" id="btnStart">Starta tornet</button>
+      <button class="btn" id="btnStart">Spela</button>
     </div>
   </div>
 
@@ -218,12 +238,12 @@
     const ovText = document.getElementById("ovText");
     const btnStart = document.getElementById("btnStart");
 
-    const STORAGE_KEY = "pontiak_best_v3";
+    const STORAGE_KEY = "pontiak_best_v4";
     let bestMeters = Number(localStorage.getItem(STORAGE_KEY) || 0);
     hudBest.textContent = `${bestMeters.toFixed(1)} m`;
 
     let audioCtx = null;
-    function playTone(freq = 320, duration = 0.08, type = "triangle", gainVal = 0.08) {
+    function playTone(freq = 320, duration = 0.08, type = "triangle", gainVal = 0.07) {
       try {
         if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
         if (audioCtx.state === "suspended") audioCtx.resume();
@@ -240,6 +260,99 @@
       } catch (_) {}
     }
 
+    // Proceduriella texturer (skapade en gång i minnet)
+    function makePattern(drawFn, size = 64) {
+      const c = document.createElement("canvas");
+      c.width = size;
+      c.height = size;
+      const pctx = c.getContext("2d");
+      drawFn(pctx, size);
+      return ctx.createPattern(c, "repeat");
+    }
+
+    const PATTERNS = {
+      wood: makePattern((p, s) => {
+        p.fillStyle = "#c97a4b";
+        p.fillRect(0, 0, s, s);
+        p.strokeStyle = "rgba(76, 34, 12, 0.24)";
+        p.lineWidth = 2;
+        for (let y = 4; y < s; y += 9) {
+          p.beginPath();
+          p.moveTo(0, y);
+          p.bezierCurveTo(s * 0.33, y + 3, s * 0.66, y - 3, s, y);
+          p.stroke();
+        }
+      }, 64),
+      ceramic: makePattern((p, s) => {
+        p.fillStyle = "#38a39d";
+        p.fillRect(0, 0, s, s);
+        p.strokeStyle = "rgba(255,255,255,0.14)";
+        p.lineWidth = 1;
+        p.strokeRect(1, 1, s - 2, s - 2);
+        p.fillStyle = "rgba(255,255,255,0.07)";
+        p.fillRect(0, 0, s / 2, s / 2);
+      }, 32),
+      sandstone: makePattern((p, s) => {
+        p.fillStyle = "#d9a441";
+        p.fillRect(0, 0, s, s);
+        for (let i = 0; i < 120; i++) {
+          const x = (i * 37) % s;
+          const y = (i * 53) % s;
+          p.fillStyle = i % 2 === 0 ? "rgba(255,250,235,0.16)" : "rgba(92,58,12,0.16)";
+          p.fillRect(x, y, 2, 2);
+        }
+      }, 64),
+      slate: makePattern((p, s) => {
+        p.fillStyle = "#7c63c9";
+        p.fillRect(0, 0, s, s);
+        p.strokeStyle = "rgba(255,255,255,0.12)";
+        p.lineWidth = 1.5;
+        p.beginPath();
+        p.moveTo(0, s * 0.5);
+        p.lineTo(s, s * 0.42);
+        p.stroke();
+      }, 64),
+      glass: makePattern((p, s) => {
+        p.fillStyle = "#489fd9";
+        p.fillRect(0, 0, s, s);
+        p.strokeStyle = "rgba(255,255,255,0.22)";
+        p.lineWidth = 2;
+        p.beginPath();
+        p.moveTo(-10, s);
+        p.lineTo(s, -10);
+        p.moveTo(10, s + 20);
+        p.lineTo(s + 20, 10);
+        p.stroke();
+      }, 48),
+      glue: makePattern((p, s) => {
+        p.fillStyle = "#e64994";
+        p.fillRect(0, 0, s, s);
+        p.fillStyle = "rgba(255,235,246,0.22)";
+        for (let i = 0; i < 8; i++) {
+          p.beginPath();
+          p.arc((i * 19) % s, (i * 29) % s, 4 + (i % 3), 0, Math.PI * 2);
+          p.fill();
+        }
+      }, 64),
+      mini: makePattern((p, s) => {
+        p.fillStyle = "#22a7e5";
+        p.fillRect(0, 0, s, s);
+        p.strokeStyle = "rgba(255,255,255,0.3)";
+        p.beginPath();
+        p.moveTo(0, 0); p.lineTo(s, s);
+        p.moveTo(s, 0); p.lineTo(0, s);
+        p.stroke();
+      }, 32),
+      tungsten: makePattern((p, s) => {
+        p.fillStyle = "#64748b";
+        p.fillRect(0, 0, s, s);
+        p.strokeStyle = "rgba(255,255,255,0.13)";
+        for (let y = 0; y < s; y += 3) {
+          p.beginPath(); p.moveTo(0, y); p.lineTo(s, y); p.stroke();
+        }
+      }, 48)
+    };
+
     const WORLD_WIDTH = 1000;
     const PLATFORM_Y = 760;
     const PLATFORM_W = 330;
@@ -251,32 +364,39 @@
     const FAIL_Y = 1030;
 
     const PIECE_DEFS = [
-      { kind: "rect", w: 138, h: 48, color: "#ff6b6b", dark: "#b93838" },
-      { kind: "rect", w: 78,  h: 78, color: "#4ecdc4", dark: "#238882" },
-      { kind: "lshape", w: 118, h: 90, color: "#ffd166", dark: "#b88619" },
-      { kind: "tshape", w: 138, h: 82, color: "#a78bfa", dark: "#6343c7" },
-      { kind: "bar", w: 188, h: 40, color: "#5ec8fa", dark: "#257aa8" }
+      { kind: "rect", w: 138, h: 48, tex: "wood", accent: "#f3b688" },
+      { kind: "rect", w: 78,  h: 78, tex: "ceramic", accent: "#99f6e4" },
+      { kind: "lshape", w: 118, h: 90, tex: "sandstone", accent: "#fde68a" },
+      { kind: "tshape", w: 138, h: 82, tex: "slate", accent: "#ddd6fe" },
+      { kind: "bar", w: 188, h: 40, tex: "glass", accent: "#bae6fd" }
     ];
 
     const POWERS = [
-      { id: "normal", label: "Normal", color: null, dark: null, density: 0.0022 },
-      { id: "glue", label: "🩷 Superlim", color: "#ff5ca8", dark: "#ad2668", density: 0.0026 },
-      { id: "mini", label: "💎 Minibit", color: "#38bdf8", dark: "#0c74a8", density: 0.0020 },
-      { id: "heavy", label: "⚓ Tungsten", color: "#94a3b8", dark: "#475569", density: 0.0085 }
+      { id: "normal", label: "Normal", tex: null, accent: null, density: 0.0022 },
+      { id: "glue", label: "Superlim", tex: "glue", accent: "#fbcfe8", density: 0.0026 },
+      { id: "mini", label: "Minibit", tex: "mini", accent: "#e0f2fe", density: 0.0020 },
+      { id: "heavy", label: "Tungsten", tex: "tungsten", accent: "#e2e8f0", density: 0.0085 }
     ];
 
-    const clouds = Array.from({ length: 8 }, (_, i) => ({
-      x: (i * 190) % 1400,
-      y: 150 + (i % 4) * 165,
-      w: 120 + (i % 3) * 55,
-      speed: 0.14 + (i % 3) * 0.07,
-      alpha: 0.08 + (i % 3) * 0.04
+    const clouds = Array.from({ length: 9 }, (_, i) => ({
+      x: (i * 175) % 1300,
+      y: 130 + (i % 4) * 150,
+      w: 130 + (i % 3) * 65,
+      speed: 0.12 + (i % 3) * 0.06,
+      alpha: 0.07 + (i % 3) * 0.035
     }));
 
-    const stars = Array.from({ length: 70 }, (_, i) => ({
-      x: ((i * 173) % 1000),
-      y: ((i * 97) % 620),
-      r: 0.8 + (i % 3) * 0.7,
+    const birds = Array.from({ length: 5 }, (_, i) => ({
+      x: i * 240,
+      y: 360 + (i % 3) * 48,
+      speed: 0.45 + (i % 2) * 0.2,
+      phase: i * 1.4
+    }));
+
+    const stars = Array.from({ length: 85 }, (_, i) => ({
+      x: (i * 173) % 1000,
+      y: (i * 97) % 620,
+      r: 0.7 + (i % 3) * 0.65,
       twinkle: i * 0.7
     }));
 
@@ -304,15 +424,14 @@
     function spawnParticles(x, y, color, count = 14) {
       for (let i = 0; i < count; i++) {
         const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.5;
-        const speed = 1.8 + Math.random() * 4.5;
+        const speed = 1.6 + Math.random() * 4.2;
         particles.push({
-          x,
-          y,
+          x, y,
           vx: Math.cos(angle) * speed,
-          vy: Math.sin(angle) * speed - 1.5,
+          vy: Math.sin(angle) * speed - 1.4,
           life: 1,
-          decay: 0.028 + Math.random() * 0.025,
-          size: 3 + Math.random() * 5,
+          decay: 0.03 + Math.random() * 0.024,
+          size: 2.5 + Math.random() * 4.5,
           color
         });
       }
@@ -320,12 +439,14 @@
 
     function createCompoundBody(def, x, y, angle, power, isSensor = false) {
       const scale = power.id === "mini" ? 0.64 : 1;
-      const density = power.density;
-      const friction = power.id === "glue" ? 1.0 : 0.68;
-      const restitution = power.id === "glue" ? 0.0 : 0.14;
-      const color = power.color || def.color;
-      const dark = power.dark || def.dark;
-      const opts = { density, friction, restitution, isSensor };
+      const tex = power.tex || def.tex;
+      const accent = power.accent || def.accent;
+      const opts = {
+        density: power.density,
+        friction: power.id === "glue" ? 1.0 : 0.68,
+        restitution: power.id === "glue" ? 0.0 : 0.14,
+        isSensor
+      };
 
       let body;
       if (def.kind === "rect" || def.kind === "bar") {
@@ -344,8 +465,8 @@
 
       Body.setAngle(body, angle);
       body.gameMeta = {
-        color,
-        dark,
+        tex,
+        accent,
         powerId: power.id,
         blinkOffset: Math.random() * 120,
         settledAt: 0
@@ -354,10 +475,7 @@
     }
 
     function resetGame() {
-      if (spawnTimer) {
-        clearTimeout(spawnTimer);
-        spawnTimer = null;
-      }
+      if (spawnTimer) { clearTimeout(spawnTimer); spawnTimer = null; }
       engine = Engine.create({ gravity: { x: 0, y: 0.95 } });
       world = engine.world;
       placedPieces = [];
@@ -368,10 +486,7 @@
       shake = 0;
 
       platform = Bodies.rectangle(WORLD_WIDTH / 2, PLATFORM_Y, PLATFORM_W, PLATFORM_H, {
-        isStatic: true,
-        friction: 0.88,
-        restitution: 0.06,
-        chamfer: { radius: 12 }
+        isStatic: true, friction: 0.88, restitution: 0.06, chamfer: { radius: 12 }
       });
       World.add(world, platform);
 
@@ -418,15 +533,9 @@
       World.add(world, body);
 
       activePiece = {
-        def,
-        power,
-        body,
-        x: startX,
-        y: spawnY,
-        angle: 0,
-        fastDrop: false,
-        locked: false,
-        pushCooldown: 0
+        def, power, body,
+        x: startX, y: spawnY, angle: 0,
+        fastDrop: false, locked: false, pushCooldown: 0
       };
       hudPower.textContent = power.label;
     }
@@ -440,18 +549,16 @@
 
       if (activePiece.power.id === "glue") {
         Body.setAngularVelocity(b, 0);
-        b.frictionStatic = 10;
-        b.friction = 1.0;
-        b.density = 0.015;
+        b.frictionStatic = 10; b.friction = 1.0; b.density = 0.015;
       }
 
       b.gameMeta.settledAt = tick;
       placedPieces.push(b);
 
       const isHeavy = activePiece.power.id === "heavy";
-      shake = Math.max(shake, isHeavy ? 11 : 5);
-      spawnParticles(b.position.x, b.bounds.max.y - 4, b.gameMeta.color, isHeavy ? 22 : 12);
-      playTone(isHeavy ? 140 : 250 + Math.min(placedPieces.length * 14, 320), 0.1, isHeavy ? "sawtooth" : "triangle", 0.09);
+      shake = Math.max(shake, isHeavy ? 10 : 4.5);
+      spawnParticles(b.position.x, b.bounds.max.y - 4, b.gameMeta.accent || "#f7c95c", isHeavy ? 18 : 10);
+      playTone(isHeavy ? 140 : 250 + Math.min(placedPieces.length * 14, 320), 0.1, isHeavy ? "sawtooth" : "triangle", 0.08);
 
       activePiece = null;
       spawnTimer = setTimeout(() => {
@@ -465,7 +572,7 @@
       const maxX = WORLD_WIDTH / 2 + PLATFORM_W * 1.15;
       activePiece.x = Math.max(minX, Math.min(maxX, activePiece.x + dir * STEP_X));
       Body.setPosition(activePiece.body, { x: activePiece.x, y: activePiece.y });
-      playTone(460, 0.035, "sine", 0.04);
+      playTone(460, 0.035, "sine", 0.035);
     }
 
     function pushPiece(dir) {
@@ -475,15 +582,15 @@
       activePiece.x = Math.max(minX, Math.min(maxX, activePiece.x + dir * PUSH_X));
       activePiece.pushCooldown = 12;
       Body.setPosition(activePiece.body, { x: activePiece.x, y: activePiece.y });
-      spawnParticles(activePiece.x - dir * 28, activePiece.y, "#ffd166", 7);
-      playTone(620, 0.06, "sawtooth", 0.05);
+      spawnParticles(activePiece.x - dir * 28, activePiece.y, "#f7c95c", 6);
+      playTone(620, 0.06, "sawtooth", 0.045);
     }
 
     function rotatePiece() {
       if (!running || !activePiece || activePiece.locked) return;
       activePiece.angle += Math.PI / 2;
       Body.setAngle(activePiece.body, activePiece.angle);
-      playTone(540, 0.04, "triangle", 0.05);
+      playTone(540, 0.04, "triangle", 0.045);
     }
 
     function computeGhostY() {
@@ -491,12 +598,9 @@
       const obstacles = [platform, ...placedPieces];
       const startY = activePiece.y;
       const maxScan = PLATFORM_Y + 80;
-
       for (let testY = startY + 6; testY < maxScan; testY += 6) {
         const probe = createCompoundBody(activePiece.def, activePiece.x, testY, activePiece.angle, activePiece.power, true);
-        if (obstacles.some((obs) => bodiesCollide(probe, obs))) {
-          return testY - 6;
-        }
+        if (obstacles.some((obs) => bodiesCollide(probe, obs))) return testY - 6;
       }
       return PLATFORM_Y - PLATFORM_H / 2 - 20;
     }
@@ -515,36 +619,33 @@
 
     function gameOver(reason) {
       running = false;
-      if (spawnTimer) {
-        clearTimeout(spawnTimer);
-        spawnTimer = null;
-      }
+      if (spawnTimer) { clearTimeout(spawnTimer); spawnTimer = null; }
       updateHud();
-      ovTitle.textContent = "Tornet föll!";
-      ovText.innerHTML = `${reason}<br>Sluthöjd: <strong>${hudHeight.textContent}</strong> • Rekord: <strong>${bestMeters.toFixed(1)} m</strong>`;
+      ovTitle.textContent = "Tornet föll";
+      ovText.innerHTML = `${reason}<br>Höjd: <strong>${hudHeight.textContent}</strong> · Rekord: <strong>${bestMeters.toFixed(1)} m</strong>`;
       overlay.classList.remove("hidden");
       btnStart.textContent = "Spela igen";
-      playTone(150, 0.25, "sawtooth", 0.09);
+      playTone(150, 0.25, "sawtooth", 0.08);
     }
 
     function update() {
       tick += 1;
       for (const c of clouds) {
         c.x += c.speed;
-        if (c.x > WORLD_WIDTH + 220) c.x = -220;
+        if (c.x > WORLD_WIDTH + 240) c.x = -240;
+      }
+      for (const b of birds) {
+        b.x += b.speed;
+        if (b.x > WORLD_WIDTH + 80) b.x = -80;
       }
       for (let i = particles.length - 1; i >= 0; i--) {
         const p = particles[i];
-        p.x += p.vx;
-        p.y += p.vy;
-        p.vy += 0.16;
-        p.life -= p.decay;
+        p.x += p.vx; p.y += p.vy; p.vy += 0.16; p.life -= p.decay;
         if (p.life <= 0) particles.splice(i, 1);
       }
       if (shake > 0) shake *= 0.85;
 
       if (!running || !engine) return;
-
       Engine.update(engine, 1000 / 60);
 
       if (activePiece && !activePiece.locked) {
@@ -555,10 +656,7 @@
 
         const obstacles = [platform, ...placedPieces];
         for (const obs of obstacles) {
-          if (bodiesCollide(activePiece.body, obs)) {
-            lockActivePiece();
-            break;
-          }
+          if (bodiesCollide(activePiece.body, obs)) { lockActivePiece(); break; }
         }
       }
 
@@ -571,24 +669,22 @@
 
       const targetCamY = Math.min(0, getTowerTopY() - 450);
       cameraY += (targetCamY - cameraY) * 0.07;
-
       updateHud();
     }
 
     function drawBody(body, isGhost = false) {
-      const meta = body.gameMeta || { color: "#cbd5e1", dark: "#64748b", powerId: "normal", blinkOffset: 0, settledAt: 0 };
+      const meta = body.gameMeta || { tex: "wood", accent: "#f8fafc", powerId: "normal", blinkOffset: 0, settledAt: 0 };
       const parts = body.parts.length > 1 ? body.parts.slice(1) : [body];
+      const pattern = PATTERNS[meta.tex] || PATTERNS.wood;
 
       ctx.save();
       if (isGhost) {
-        const pulse = 0.22 + Math.sin(tick * 0.12) * 0.07;
-        ctx.globalAlpha = pulse;
-        ctx.setLineDash([8, 6]);
+        ctx.globalAlpha = 0.22 + Math.sin(tick * 0.12) * 0.06;
+        ctx.setLineDash([7, 6]);
       } else {
-        // Kontakt-skugga
         ctx.save();
-        ctx.translate(0, 8);
-        ctx.fillStyle = "rgba(5, 9, 18, 0.28)";
+        ctx.translate(0, 7);
+        ctx.fillStyle = "rgba(4, 8, 16, 0.28)";
         for (const part of parts) {
           ctx.beginPath();
           const verts = part.vertices;
@@ -608,19 +704,16 @@
         ctx.closePath();
 
         if (isGhost) {
-          ctx.fillStyle = "rgba(255, 255, 255, 0.35)";
+          ctx.fillStyle = "rgba(255, 255, 255, 0.22)";
           ctx.fill();
-          ctx.lineWidth = 2.5;
-          ctx.strokeStyle = "#ffd166";
+          ctx.lineWidth = 2;
+          ctx.strokeStyle = "#f7c95c";
           ctx.stroke();
         } else {
-          const g = ctx.createLinearGradient(0, part.bounds.min.y, 0, part.bounds.max.y);
-          g.addColorStop(0, meta.color);
-          g.addColorStop(1, meta.dark || meta.color);
-          ctx.fillStyle = g;
+          ctx.fillStyle = pattern;
           ctx.fill();
-          ctx.lineWidth = 3;
-          ctx.strokeStyle = meta.powerId === "glue" ? "#ffe4f2" : "rgba(10, 15, 28, 0.72)";
+          ctx.lineWidth = 2.4;
+          ctx.strokeStyle = meta.powerId === "glue" ? "#fbcfe8" : "rgba(9, 14, 24, 0.65)";
           ctx.stroke();
         }
       }
@@ -629,9 +722,9 @@
         ctx.translate(body.position.x, body.position.y);
         ctx.rotate(body.angle);
 
-        // Toppglans
-        ctx.fillStyle = "rgba(255,255,255,0.22)";
-        drawRoundRect(ctx, -28, -18, 56, 7, 4);
+        // Diskret glansband
+        ctx.fillStyle = "rgba(255,255,255,0.16)";
+        drawRoundRect(ctx, -26, -15, 52, 5, 3);
         ctx.fill();
 
         // Ansikte
@@ -639,62 +732,80 @@
         const isBlinking = blinkCycle > 202;
         const isHappy = tick - meta.settledAt < 28;
 
-        ctx.fillStyle = "#0f172a";
+        ctx.strokeStyle = "rgba(15, 23, 42, 0.85)";
+        ctx.fillStyle = "rgba(15, 23, 42, 0.85)";
         if (isBlinking) {
-          ctx.lineWidth = 2.4;
-          ctx.strokeStyle = "#0f172a";
+          ctx.lineWidth = 2.2;
           ctx.beginPath();
-          ctx.moveTo(-14, -3); ctx.lineTo(-4, -3);
-          ctx.moveTo(4, -3); ctx.lineTo(14, -3);
+          ctx.moveTo(-13, -3); ctx.lineTo(-4, -3);
+          ctx.moveTo(4, -3); ctx.lineTo(13, -3);
           ctx.stroke();
         } else {
           ctx.beginPath();
-          ctx.arc(-9, -3, 4.2, 0, Math.PI * 2);
-          ctx.arc(9, -3, 4.2, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.fillStyle = "#ffffff";
-          ctx.beginPath();
-          ctx.arc(-10.5, -4.5, 1.5, 0, Math.PI * 2);
-          ctx.arc(7.5, -4.5, 1.5, 0, Math.PI * 2);
+          ctx.arc(-9, -3, 3.6, 0, Math.PI * 2);
+          ctx.arc(9, -3, 3.6, 0, Math.PI * 2);
           ctx.fill();
         }
 
-        ctx.strokeStyle = "#0f172a";
-        ctx.lineWidth = 2.2;
+        ctx.lineWidth = 2;
         ctx.beginPath();
         if (isHappy) {
-          ctx.arc(0, 3, 6, 0.15 * Math.PI, 0.85 * Math.PI);
+          ctx.arc(0, 3, 5.5, 0.15 * Math.PI, 0.85 * Math.PI);
         } else {
-          ctx.moveTo(-4, 6);
-          ctx.lineTo(4, 6);
+          ctx.moveTo(-4, 6); ctx.lineTo(4, 6);
         }
         ctx.stroke();
       }
       ctx.restore();
     }
 
-    function render() {
-      const viewW = window.innerWidth;
-      const viewH = window.innerHeight;
-
-      const altitudeRatio = Math.min(1, Math.max(0, -cameraY / 1100));
-      const grad = ctx.createLinearGradient(0, 0, 0, viewH);
-      grad.addColorStop(0, altitudeRatio > 0.5 ? "#070b16" : "#122642");
-      grad.addColorStop(0.55, altitudeRatio > 0.5 ? "#162647" : "#25527a");
-      grad.addColorStop(1, altitudeRatio > 0.5 ? "#293c63" : "#4984a8");
-      ctx.fillStyle = grad;
+    function drawBackground(viewW, viewH, altitudeRatio) {
+      // Skymning -> djup natt -> norrsken
+      const sky = ctx.createLinearGradient(0, 0, 0, viewH);
+      sky.addColorStop(0, altitudeRatio > 0.55 ? "#060a14" : "#10233d");
+      sky.addColorStop(0.55, altitudeRatio > 0.55 ? "#132342" : "#224d73");
+      sky.addColorStop(1, altitudeRatio > 0.55 ? "#263a60" : "#5689a6");
+      ctx.fillStyle = sky;
       ctx.fillRect(0, 0, viewW, viewH);
 
-      // Stjärnor som tonar fram på höjd
-      const starAlpha = Math.min(0.85, Math.max(0.08, (altitudeRatio - 0.15) * 1.2));
+      // Sol-/ljusstrålar
+      const sunGrad = ctx.createRadialGradient(viewW * 0.78, viewH * 0.18, 10, viewW * 0.78, viewH * 0.18, viewW * 0.65);
+      sunGrad.addColorStop(0, altitudeRatio > 0.55 ? "rgba(94, 234, 212, 0.14)" : "rgba(255, 224, 150, 0.24)");
+      sunGrad.addColorStop(1, "rgba(0, 0, 0, 0)");
+      ctx.fillStyle = sunGrad;
+      ctx.fillRect(0, 0, viewW, viewH);
+
+      // Stjärnor
+      const starAlpha = Math.min(0.85, Math.max(0.06, (altitudeRatio - 0.12) * 1.25));
       for (const s of stars) {
-        const tw = 0.6 + 0.4 * Math.sin(tick * 0.04 + s.twinkle);
-        ctx.fillStyle = `rgba(255, 250, 230, ${starAlpha * tw})`;
+        const tw = 0.55 + 0.45 * Math.sin(tick * 0.04 + s.twinkle);
+        ctx.fillStyle = `rgba(255, 252, 240, ${starAlpha * tw})`;
         ctx.beginPath();
         ctx.arc((s.x / 1000) * viewW, (s.y / 620) * viewH * 0.72, s.r, 0, Math.PI * 2);
         ctx.fill();
       }
 
+      // Fjärrberg i silhuett (parallax)
+      const mountainShift = Math.min(180, -cameraY * 0.08);
+      ctx.fillStyle = altitudeRatio > 0.55 ? "rgba(10, 16, 30, 0.65)" : "rgba(22, 46, 69, 0.42)";
+      ctx.beginPath();
+      ctx.moveTo(0, viewH);
+      ctx.lineTo(0, viewH * 0.78 + mountainShift);
+      ctx.lineTo(viewW * 0.22, viewH * 0.64 + mountainShift);
+      ctx.lineTo(viewW * 0.46, viewH * 0.76 + mountainShift);
+      ctx.lineTo(viewW * 0.73, viewH * 0.61 + mountainShift);
+      ctx.lineTo(viewW, viewH * 0.74 + mountainShift);
+      ctx.lineTo(viewW, viewH);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    function render() {
+      const viewW = window.innerWidth;
+      const viewH = window.innerHeight;
+      const altitudeRatio = Math.min(1, Math.max(0, -cameraY / 1100));
+
+      drawBackground(viewW, viewH, altitudeRatio);
       if (!platform) return;
 
       const scale = Math.min(viewW / (WORLD_WIDTH * 0.78), viewH / 960);
@@ -707,56 +818,62 @@
       ctx.translate(offsetX, offsetY);
       ctx.scale(scale, scale);
 
-      // Moln i bakgrunden
+      // Moln
       for (const c of clouds) {
-        ctx.fillStyle = `rgba(255, 255, 255, ${c.alpha * (1 - altitudeRatio * 0.7)})`;
-        drawRoundRect(ctx, c.x, c.y + cameraY * 0.35, c.w, 34, 17);
+        ctx.fillStyle = `rgba(255, 255, 255, ${c.alpha * (1 - altitudeRatio * 0.65)})`;
+        drawRoundRect(ctx, c.x, c.y + cameraY * 0.35, c.w, 32, 16);
         ctx.fill();
       }
 
-      // Höjdlinjer i tornet
-      ctx.strokeStyle = "rgba(255, 255, 255, 0.12)";
-      ctx.setLineDash([6, 10]);
-      ctx.font = "700 14px system-ui, sans-serif";
+      // Fåglar i lägre höjd
+      if (altitudeRatio < 0.45) {
+        ctx.strokeStyle = `rgba(15, 23, 42, ${(0.45 - altitudeRatio) * 0.7})`;
+        ctx.lineWidth = 2;
+        for (const b of birds) {
+          const flap = Math.sin(tick * 0.14 + b.phase) * 6;
+          ctx.beginPath();
+          ctx.moveTo(b.x - 9, b.y + flap);
+          ctx.quadraticCurveTo(b.x - 4, b.y - 4, b.x, b.y);
+          ctx.quadraticCurveTo(b.x + 4, b.y - 4, b.x + 9, b.y + flap);
+          ctx.stroke();
+        }
+      }
+
+      // Höjdlinjer
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.11)";
+      ctx.setLineDash([5, 10]);
+      ctx.font = "600 13px system-ui, sans-serif";
       ctx.fillStyle = "rgba(255, 255, 255, 0.38)";
       for (let m = 5; m <= 40; m += 5) {
         const y = PLATFORM_Y - PLATFORM_H / 2 - m * 42;
         ctx.beginPath();
-        ctx.moveTo(WORLD_WIDTH / 2 - 260, y);
-        ctx.lineTo(WORLD_WIDTH / 2 + 260, y);
+        ctx.moveTo(WORLD_WIDTH / 2 - 250, y);
+        ctx.lineTo(WORLD_WIDTH / 2 + 250, y);
         ctx.stroke();
-        ctx.fillText(`${m} m`, WORLD_WIDTH / 2 + 270, y + 5);
+        ctx.fillText(`${m} m`, WORLD_WIDTH / 2 + 262, y + 4);
       }
       ctx.setLineDash([]);
 
-      // Plattform (pelare + platta)
-      const pGrad = ctx.createLinearGradient(0, PLATFORM_Y - 25, 0, PLATFORM_Y + 260);
-      pGrad.addColorStop(0, "#475569");
-      pGrad.addColorStop(0.2, "#1e293b");
+      // Plattform
+      const pGrad = ctx.createLinearGradient(0, PLATFORM_Y, 0, PLATFORM_Y + 340);
+      pGrad.addColorStop(0, "#334155");
       pGrad.addColorStop(1, "#090d16");
       ctx.fillStyle = pGrad;
-      drawRoundRect(ctx, platform.bounds.min.x + 42, PLATFORM_Y + 12, PLATFORM_W - 84, 340, 14);
+      drawRoundRect(ctx, platform.bounds.min.x + 46, PLATFORM_Y + 14, PLATFORM_W - 92, 340, 14);
       ctx.fill();
 
       drawRoundRect(ctx, platform.bounds.min.x, platform.bounds.min.y, PLATFORM_W, PLATFORM_H, 12);
-      ctx.fillStyle = "#64748b";
+      ctx.fillStyle = PATTERNS.tungsten;
       ctx.fill();
-      ctx.lineWidth = 3;
-      ctx.strokeStyle = "#cbd5e1";
+      ctx.lineWidth = 2.6;
+      ctx.strokeStyle = "rgba(226, 232, 240, 0.65)";
       ctx.stroke();
 
-      // Ghost-indikator
+      // Ghost + aktiv bit
       if (activePiece && !activePiece.locked) {
         const ghostY = computeGhostY();
         if (ghostY !== null) {
-          const ghostBody = createCompoundBody(
-            activePiece.def,
-            activePiece.x,
-            ghostY,
-            activePiece.angle,
-            activePiece.power,
-            true
-          );
+          const ghostBody = createCompoundBody(activePiece.def, activePiece.x, ghostY, activePiece.angle, activePiece.power, true);
           drawBody(ghostBody, true);
         }
         drawBody(activePiece.body, false);
@@ -785,31 +902,16 @@
 
     window.addEventListener("keydown", (e) => {
       if (!running) return;
-      if (e.key === "ArrowLeft") {
-        e.preventDefault();
-        if (e.shiftKey) pushPiece(-1);
-        else stepMove(-1);
-      } else if (e.key === "ArrowRight") {
-        e.preventDefault();
-        if (e.shiftKey) pushPiece(1);
-        else stepMove(1);
-      } else if (e.key === "ArrowUp" || e.key.toLowerCase() === "r") {
-        e.preventDefault();
-        rotatePiece();
-      } else if (e.key === "ArrowDown" || e.key === " ") {
-        e.preventDefault();
-        if (activePiece) activePiece.fastDrop = true;
-      } else if (e.key.toLowerCase() === "a") {
-        pushPiece(-1);
-      } else if (e.key.toLowerCase() === "d") {
-        pushPiece(1);
-      }
+      if (e.key === "ArrowLeft") { e.preventDefault(); e.shiftKey ? pushPiece(-1) : stepMove(-1); }
+      else if (e.key === "ArrowRight") { e.preventDefault(); e.shiftKey ? pushPiece(1) : stepMove(1); }
+      else if (e.key === "ArrowUp" || e.key.toLowerCase() === "r") { e.preventDefault(); rotatePiece(); }
+      else if (e.key === "ArrowDown" || e.key === " ") { e.preventDefault(); if (activePiece) activePiece.fastDrop = true; }
+      else if (e.key.toLowerCase() === "a") pushPiece(-1);
+      else if (e.key.toLowerCase() === "d") pushPiece(1);
     });
 
     window.addEventListener("keyup", (e) => {
-      if (e.key === "ArrowDown" || e.key === " ") {
-        if (activePiece) activePiece.fastDrop = false;
-      }
+      if (e.key === "ArrowDown" || e.key === " ") { if (activePiece) activePiece.fastDrop = false; }
     });
 
     document.getElementById("btnLeft").addEventListener("pointerdown", () => stepMove(-1));
@@ -823,11 +925,7 @@
       const now = Date.now();
       const rect = canvas.getBoundingClientRect();
       const dir = e.clientX < rect.left + rect.width / 2 ? -1 : 1;
-      if (now - lastTapTime < 240) {
-        pushPiece(dir);
-      } else {
-        stepMove(dir);
-      }
+      now - lastTapTime < 240 ? pushPiece(dir) : stepMove(dir);
       lastTapTime = now;
     });
 
