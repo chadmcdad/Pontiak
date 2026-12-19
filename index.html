@@ -14,7 +14,7 @@
       --muted: rgba(226, 232, 240, 0.72);
       --gold: #f7c95c;
       --teal: #5eead4;
-      --rose: #f472b6;
+      --rose: #fb7185;
     }
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
     html, body {
@@ -53,12 +53,13 @@
     .esc-hint { cursor: pointer; color: var(--muted); transition: color 0.15s, border-color 0.15s; }
     .esc-hint:hover { color: var(--ink); border-color: rgba(255,255,255,0.35); }
 
-    .boon-strip { display: flex; gap: 5px; flex-wrap: wrap; justify-content: flex-end; max-width: 340px; }
+    .boon-strip { display: flex; gap: 5px; flex-wrap: wrap; justify-content: flex-end; max-width: 360px; }
     .boon-pill {
       background: rgba(15, 23, 42, 0.72); border: 1px solid rgba(94, 234, 212, 0.35);
       color: var(--teal); border-radius: 999px; padding: 3px 9px;
       font-size: 10px; font-weight: 700; letter-spacing: 0.04em;
     }
+    .boon-pill.power { border-color: rgba(251, 113, 133, 0.45); color: #fda4af; }
 
     .preview-box {
       position: fixed; right: 18px; bottom: 18px;
@@ -77,7 +78,7 @@
     }
     .overlay.hidden { display: none; }
     .card {
-      width: min(560px, 100%); max-height: 92vh; overflow-y: auto;
+      width: min(580px, 100%); max-height: 92vh; overflow-y: auto;
       background: var(--glass-strong); border: 1px solid var(--border);
       border-radius: 24px; padding: 24px; text-align: center;
       box-shadow: 0 28px 80px rgba(0, 0, 0, 0.65);
@@ -105,26 +106,25 @@
     .mode-btn span { display: block; font-size: 10px; color: var(--muted); }
     .mode-btn.active { border-color: var(--gold); background: rgba(247, 201, 92, 0.14); }
 
-    /* Interactive Passive Talent Tree */
     .tree-wrap {
-      position: relative; width: 100%; height: 290px;
-      background: radial-gradient(circle at 50% 62%, rgba(30, 58, 95, 0.25), rgba(6, 10, 20, 0.85));
+      position: relative; width: 100%; height: 295px;
+      background: radial-gradient(circle at 50% 68%, rgba(30, 58, 95, 0.28), rgba(6, 10, 20, 0.88));
       border: 1px solid var(--border); border-radius: 18px; overflow: hidden; margin-bottom: 10px;
     }
     .tree-svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
     .tree-node {
       position: absolute; transform: translate(-50%, -50%);
-      width: 34px; height: 34px; border-radius: 50%;
+      width: 36px; height: 36px; border-radius: 50%;
       border: 2px solid rgba(255,255,255,0.22);
       background: #0f172a; color: var(--muted);
-      font-size: 13px; font-weight: 800; cursor: pointer;
-      display: flex; align-items: center; justify-content: center;
+      cursor: pointer; display: flex; align-items: center; justify-content: center;
       transition: transform 0.12s, border-color 0.15s, box-shadow 0.15s;
     }
-    .tree-node:hover { transform: translate(-50%, -50%) scale(1.1); }
-    .tree-node.keystone { width: 42px; height: 42px; border-radius: 12px; transform: translate(-50%, -50%) rotate(45deg); }
-    .tree-node.keystone > span { transform: rotate(-45deg); display: block; }
-    .tree-node.keystone:hover { transform: translate(-50%, -50%) rotate(45deg) scale(1.1); }
+    .tree-node svg { width: 17px; height: 17px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    .tree-node:hover { transform: translate(-50%, -50%) scale(1.12); }
+    .tree-node.keystone { width: 44px; height: 44px; border-radius: 12px; transform: translate(-50%, -50%) rotate(45deg); }
+    .tree-node.keystone > svg { transform: rotate(-45deg); width: 19px; height: 19px; }
+    .tree-node.keystone:hover { transform: translate(-50%, -50%) rotate(45deg) scale(1.12); }
     .tree-node.unlocked {
       border-color: var(--gold); color: #111827; background: var(--gold);
       box-shadow: 0 0 14px rgba(247, 201, 92, 0.45);
@@ -151,14 +151,25 @@
     }
     .buy-btn:disabled { opacity: 0.35; cursor: default; border-color: var(--border); color: var(--muted); background: transparent; }
 
-    .boon-grid { display: grid; grid-template-columns: 1fr; gap: 10px; text-align: left; margin-top: 12px; }
+    .boon-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; text-align: left; margin-top: 12px; }
     .boon-card {
       appearance: none; border: 1px solid var(--border); background: rgba(255,255,255,0.05);
-      color: var(--ink); border-radius: 16px; padding: 14px 16px; text-align: left; cursor: pointer;
+      color: var(--ink); border-radius: 18px; padding: 16px; text-align: left; cursor: pointer;
+      transition: transform 0.12s, border-color 0.15s;
     }
-    .boon-card:hover { border-color: var(--teal); }
-    .boon-card strong { display: block; font-size: 15px; color: var(--teal); margin-bottom: 3px; }
-    .boon-card span { font-size: 12px; color: var(--muted); }
+    .boon-card:hover { transform: translateY(-2px); }
+    .boon-card.power { border-color: rgba(251, 113, 133, 0.45); }
+    .boon-card.power:hover { border-color: var(--rose); }
+    .boon-card.safety { border-color: rgba(94, 234, 212, 0.45); }
+    .boon-card.safety:hover { border-color: var(--teal); }
+    .boon-tag {
+      display: inline-block; font-size: 10px; font-weight: 800; letter-spacing: 0.14em;
+      text-transform: uppercase; margin-bottom: 6px; padding: 2px 8px; border-radius: 999px;
+    }
+    .boon-card.power .boon-tag { background: rgba(251, 113, 133, 0.18); color: #fda4af; }
+    .boon-card.safety .boon-tag { background: rgba(94, 234, 212, 0.16); color: var(--teal); }
+    .boon-card strong { display: block; font-size: 15px; margin-bottom: 4px; }
+    .boon-card span { font-size: 12px; color: var(--muted); line-height: 1.45; display: block; }
 
     .btn {
       appearance: none; border: 0; border-radius: 999px; padding: 13px 22px;
@@ -179,6 +190,7 @@
     .bind-btn.listening { border-color: var(--teal); color: var(--teal); }
     .muted-note { font-size: 11px; color: var(--muted); margin-top: 10px; }
     .hidden { display: none !important; }
+    @media (max-width: 560px) { .boon-grid { grid-template-columns: 1fr; } }
   </style>
 </head>
 <body>
@@ -215,7 +227,7 @@
     <div class="card">
       <div class="eyebrow">Nordic Roguelike Tower</div>
       <h1 id="ovTitle">Pontiak</h1>
-      <p id="ovText">Every tower builds your legacy. Shards are scarce — choose your passive route carefully.</p>
+      <p id="ovText">Move in <strong>0.5</strong> steps, lunge-push <strong>1.0</strong> step, clear height checkpoints, and choose between <strong>Power</strong> or <strong>Safety</strong>.</p>
 
       <div class="tabs">
         <button class="tab-btn active" data-tab="run" type="button">Run Setup</button>
@@ -245,16 +257,16 @@
         <button class="btn secondary" id="btnShopBack">Back to Run Setup</button>
       </div>
 
-      <div class="muted-note">Press <strong>Esc</strong> to pause &amp; rebind keys · Press <strong>Q</strong> to use a Timekeeper re-roll.</div>
+      <div class="muted-note">Press <strong>Esc</strong> to pause &amp; rebind keys · Press <strong>Q</strong> to use a Re-roll.</div>
     </div>
   </div>
 
-  <!-- Mid-run Blessing Draft -->
+  <!-- Checkpoint Power vs. Safety Draft -->
   <div class="overlay hidden" id="boonOverlay">
     <div class="card">
-      <div class="eyebrow">Aurora Blessing</div>
-      <h1>Choose One</h1>
-      <p>Active for this run only.</p>
+      <div class="eyebrow" id="boonCheckpointLabel">Checkpoint Reached</div>
+      <h1>Power or Safety</h1>
+      <p>Choose one temporary run effect before continuing up the fjord.</p>
       <div class="boon-grid" id="boonGrid"></div>
     </div>
   </div>
@@ -310,6 +322,7 @@
     const pauseOverlay = document.getElementById("pauseOverlay");
     const ovTitle = document.getElementById("ovTitle");
     const ovText = document.getElementById("ovText");
+    const boonCheckpointLabel = document.getElementById("boonCheckpointLabel");
     const boonGrid = document.getElementById("boonGrid");
     const bindsList = document.getElementById("bindsList");
     const treeWrap = document.getElementById("treeWrap");
@@ -326,8 +339,8 @@
     };
     let currentMode = "normal";
 
-    const SHARDS_KEY = "pontiak_shards_v2";
-    const TREE_KEY = "pontiak_tree_v1";
+    const SHARDS_KEY = "pontiak_shards_v3";
+    const TREE_KEY = "pontiak_tree_v2";
     const BINDS_KEY = "pontiak_keybinds_v1";
 
     function bestKey(mode) { return `pontiak_best_${mode}_v1`; }
@@ -341,46 +354,51 @@
       shopShardCount.textContent = String(shards);
     }
 
-    // --- Path of Exile-style Passive Talent Tree (small power gains, 3 routes) ---
+    // --- Dedicated Inline SVG Icons for Passive Tree ---
+    const ICONS = {
+      origin: '<circle cx="12" cy="12" r="3.5"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/>',
+      dock: '<path d="M3 17h18M6 17v-3M18 17v-3M8 14h8"/>',
+      grip: '<path d="M4 9c3-2 6 2 9 0s5-2 7 0M4 15c3-2 6 2 9 0s5-2 7 0"/>',
+      anchor: '<circle cx="12" cy="6" r="2.5"/><path d="M12 8.5V20M6 14c0 3.5 2.7 6 6 6s6-2.5 6-6"/>',
+      roots: '<path d="M12 3v9M12 12l-5 8M12 12l5 8M9.5 16 6 18M14.5 16 18 18"/>',
+      wind: '<path d="M3 8h11a3 3 0 1 0-3-3M3 13h15a2.5 2.5 0 1 1-2.5 2.5M4 18h8"/>',
+      bolt: '<path d="M13 2 4 14h7l-1 8 9-12h-7l1-8z"/>',
+      zephyr: '<path d="M4 12h16M14 6l6 6-6 6M4 7h7M4 17h7"/>',
+      shard: '<path d="M12 2 19 12l-7 10-7-10z"/>',
+      glue: '<path d="M12 3c4 4.5 6 7.5 6 10.5a6 6 0 1 1-12 0C6 10.5 8 7.5 12 3z"/>',
+      star: '<path d="m12 3 2.7 5.5 6.1.9-4.4 4.3 1 6.1L12 16l-5.4 2.8 1-6.1-4.4-4.3 6.1-.9z"/>',
+      lens: '<circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5"/><path d="M12 2v3M12 19v3"/>'
+    };
+
     const TREE_NODES = [
-      { id: "origin", name: "Origin", icon: "✦", x: 50, y: 78, cost: 0, req: [], desc: "Starting point of your tower legacy." },
+      { id: "origin", name: "Origin", icon: "origin", x: 50, y: 80, cost: 0, req: [], desc: "Starting point of your tower legacy." },
+      { id: "f1", name: "Timber Edge", icon: "dock", x: 34, y: 67, cost: 4, req: ["origin"], desc: "+4 px platform width." },
+      { id: "f2", name: "Rough Grain", icon: "grip", x: 24, y: 52, cost: 6, req: ["f1"], desc: "+1.5% piece friction." },
+      { id: "f3", name: "Stone Footing", icon: "anchor", x: 21, y: 34, cost: 9, req: ["f2"], desc: "+5 px platform width." },
+      { id: "f4", name: "Heavy Base", icon: "grip", x: 12, y: 20, cost: 13, req: ["f3"], desc: "+3% wobble damping." },
+      { id: "fKey", name: "Deep Roots", icon: "roots", x: 32, y: 15, cost: 20, req: ["f3"], keystone: true, desc: "Keystone: +1 Safety Anchor save per run, -10% Shards." },
 
-      // Left Route: Foundation (Stability)
-      { id: "f1", name: "Timber Edge", icon: "▁", x: 35, y: 66, cost: 4, req: ["origin"], desc: "+4 px platform width." },
-      { id: "f2", name: "Rough Grain", icon: "≈", x: 25, y: 51, cost: 6, req: ["f1"], desc: "+1.5% piece friction." },
-      { id: "f3", name: "Stone Footing", icon: "▄", x: 21, y: 34, cost: 9, req: ["f2"], desc: "+5 px platform width." },
-      { id: "f4", name: "Heavy Base", icon: "⚓", x: 12, y: 20, cost: 13, req: ["f3"], desc: "+3% wobble damping." },
-      { id: "fKey", name: "Deep Roots", icon: "◆", x: 32, y: 15, cost: 20, req: ["f3"], keystone: true, desc: "Keystone: +1 Safety Anchor save per run, -10% Shards earned." },
+      { id: "a1", name: "Light Foot", icon: "wind", x: 50, y: 59, cost: 4, req: ["origin"], desc: "-8 ms push cooldown." },
+      { id: "a2", name: "Crisp Snap", icon: "bolt", x: 50, y: 42, cost: 7, req: ["a1"], desc: "+5% snap speed." },
+      { id: "a3", name: "Tail Wind", icon: "wind", x: 50, y: 25, cost: 10, req: ["a2"], desc: "-10 ms push cooldown." },
+      { id: "aKey", name: "Zephyr", icon: "zephyr", x: 50, y: 10, cost: 20, req: ["a3"], keystone: true, desc: "Keystone: Push lunges 1.25 cells, pieces 5% lighter." },
 
-      // Top Route: Agility (Wind & Control)
-      { id: "a1", name: "Light Foot", icon: "»", x: 50, y: 58, cost: 4, req: ["origin"], desc: "-8 ms power-push cooldown." },
-      { id: "a2", name: "Crisp Snap", icon: "⚡", x: 50, y: 41, cost: 7, req: ["a1"], desc: "+5% visual snap speed." },
-      { id: "a3", name: "Tail Wind", icon: "〰", x: 50, y: 24, cost: 10, req: ["a2"], desc: "-10 ms power-push cooldown." },
-      { id: "aKey", name: "Zephyr", icon: "✧", x: 50, y: 9, cost: 20, req: ["a3"], keystone: true, desc: "Keystone: Base power-push becomes 1.6 cells, pieces 5% lighter." },
-
-      // Right Route: Alchemy (Shards & Specials)
-      { id: "m1", name: "Shard Dust", icon: "◇", x: 65, y: 66, cost: 4, req: ["origin"], desc: "+4% Shards earned." },
-      { id: "m2", name: "Sap Resonance", icon: "●", x: 75, y: 51, cost: 6, req: ["m1"], desc: "+10% Superglue bond strength." },
-      { id: "m3", name: "Lucky Rune", icon: "★", x: 79, y: 34, cost: 9, req: ["m2"], desc: "+2% special piece chance." },
-      { id: "m4", name: "Aurora Vein", icon: "◈", x: 88, y: 20, cost: 13, req: ["m3"], desc: "+5% Shards earned." },
-      { id: "mKey", name: "Astral Lens", icon: "◉", x: 68, y: 15, cost: 20, req: ["m3"], keystone: true, desc: "Keystone: Start each run with 1 Re-roll (Q), +5% fall speed." }
+      { id: "m1", name: "Shard Dust", icon: "shard", x: 66, y: 67, cost: 4, req: ["origin"], desc: "+4% Shards earned." },
+      { id: "m2", name: "Sap Resonance", icon: "glue", x: 76, y: 52, cost: 6, req: ["m1"], desc: "+10% Superglue bond strength." },
+      { id: "m3", name: "Lucky Rune", icon: "star", x: 79, y: 34, cost: 9, req: ["m2"], desc: "+2% special piece chance." },
+      { id: "m4", name: "Aurora Vein", icon: "shard", x: 88, y: 20, cost: 13, req: ["m3"], desc: "+5% Shards earned." },
+      { id: "mKey", name: "Astral Lens", icon: "lens", x: 68, y: 15, cost: 20, req: ["m3"], keystone: true, desc: "Keystone: Start with 1 Re-roll (Q), +5% fall speed." }
     ];
 
     let unlockedNodes = loadTree();
     let selectedNodeId = "origin";
-
     function loadTree() {
-      try {
-        const arr = JSON.parse(localStorage.getItem(TREE_KEY) || '["origin"]');
-        return new Set(Array.isArray(arr) ? arr : ["origin"]);
-      } catch (_) { return new Set(["origin"]); }
+      try { const a = JSON.parse(localStorage.getItem(TREE_KEY) || '["origin"]'); return new Set(Array.isArray(a) ? a : ["origin"]); }
+      catch (_) { return new Set(["origin"]); }
     }
     function saveTree() { localStorage.setItem(TREE_KEY, JSON.stringify([...unlockedNodes])); }
     function hasNode(id) { return unlockedNodes.has(id); }
-    function isNodeAvailable(node) {
-      if (hasNode(node.id)) return false;
-      return node.req.some((r) => hasNode(r));
-    }
+    function isNodeAvailable(node) { return !hasNode(node.id) && node.req.some((r) => hasNode(r)); }
 
     function computeTreeStats() {
       return {
@@ -389,8 +407,8 @@
         wobbleDamp: hasNode("f4") ? 0.97 : 1,
         anchors: hasNode("fKey") ? 1 : 0,
         pushCdSave: (hasNode("a1") ? 8 : 0) + (hasNode("a3") ? 10 : 0),
-        snapSpeed: hasNode("a2") ? 0.54 : 0.48,
-        basePushCells: hasNode("aKey") ? 1.6 : 1.5,
+        snapSpeed: hasNode("a2") ? 0.56 : 0.48,
+        basePushCells: hasNode("aKey") ? 1.25 : 1.0,
         densityMult: hasNode("aKey") ? 0.95 : 1,
         shardMult: 1 + (hasNode("m1") ? 0.04 : 0) + (hasNode("m4") ? 0.05 : 0) - (hasNode("fKey") ? 0.1 : 0),
         glueStiff: hasNode("m2") ? 0.88 : 0.72,
@@ -402,9 +420,7 @@
 
     function renderTree() {
       saveShards();
-      // Remove old node buttons
       treeWrap.querySelectorAll(".tree-node").forEach((el) => el.remove());
-      // Draw SVG connections
       let svgHtml = "";
       for (const node of TREE_NODES) {
         for (const rId of node.req) {
@@ -424,81 +440,80 @@
         const unlocked = hasNode(node.id);
         const avail = isNodeAvailable(node);
         el.className = "tree-node" + (node.keystone ? " keystone" : "") + (unlocked ? " unlocked" : avail ? " available" : "") + (selectedNodeId === node.id ? " selected" : "");
-        el.style.left = `${node.x}%`;
-        el.style.top = `${node.y}%`;
-        el.innerHTML = `<span>${node.icon}</span>`;
+        el.style.left = `${node.x}%`; el.style.top = `${node.y}%`;
+        el.innerHTML = `<svg viewBox="0 0 24 24">${ICONS[node.icon] || ICONS.origin}</svg>`;
         el.title = node.name;
-        el.addEventListener("click", () => {
-          selectedNodeId = node.id;
-          renderTree();
-        });
+        el.addEventListener("click", () => { selectedNodeId = node.id; renderTree(); });
         treeWrap.appendChild(el);
       }
 
       const sel = TREE_NODES.find((n) => n.id === selectedNodeId) || TREE_NODES[0];
       nodeTitle.textContent = sel.name + (sel.keystone ? " (Keystone)" : "");
       nodeDesc.textContent = sel.desc;
-      if (hasNode(sel.id)) {
-        btnUnlockNode.textContent = "Unlocked";
-        btnUnlockNode.disabled = true;
-      } else if (!isNodeAvailable(sel)) {
-        btnUnlockNode.textContent = `Locked · ${sel.cost}`;
-        btnUnlockNode.disabled = true;
-      } else {
-        btnUnlockNode.textContent = `Unlock (${sel.cost})`;
-        btnUnlockNode.disabled = shards < sel.cost;
-      }
+      if (hasNode(sel.id)) { btnUnlockNode.textContent = "Unlocked"; btnUnlockNode.disabled = true; }
+      else if (!isNodeAvailable(sel)) { btnUnlockNode.textContent = `Locked · ${sel.cost}`; btnUnlockNode.disabled = true; }
+      else { btnUnlockNode.textContent = `Unlock (${sel.cost})`; btnUnlockNode.disabled = shards < sel.cost; }
     }
 
     btnUnlockNode.addEventListener("click", () => {
       const sel = TREE_NODES.find((n) => n.id === selectedNodeId);
       if (!sel || !isNodeAvailable(sel) || shards < sel.cost) return;
-      shards -= sel.cost;
-      unlockedNodes.add(sel.id);
-      saveShards();
-      saveTree();
-      playRotateBlip();
-      renderTree();
+      shards -= sel.cost; unlockedNodes.add(sel.id);
+      saveShards(); saveTree(); playRotateBlip(); renderTree();
     });
 
-    // --- Mid-run Blessings ---
-    const BOON_DEFS = [
-      { id: "stickySap", name: "Sticky Sap", desc: "Next 3 pieces are guaranteed Superglue." },
-      { id: "featherFall", name: "Feather Fall", desc: "Reduces fall speed by 18% for this run." },
-      { id: "wideShoulders", name: "Wide Shoulders", desc: "More flat Bars and Rects in the pool." },
-      { id: "gustMastery", name: "Gust Mastery", desc: "Power push increases by +0.5 grid cells." },
-      { id: "timekeeper", name: "Timekeeper", desc: "Grants +1 Next-Piece re-roll (press Q)." },
-      { id: "auroraShield", name: "Aurora Shield", desc: "Dampens tower wobble & adds +1 anchor save." }
+    // --- Checkpoints & Power vs. Safety Drafts ---
+    const CHECKPOINTS = [5, 10, 16, 24, 32, 42, 52, 64, 76, 90];
+    const POWER_BOONS = [
+      { id: "overdrivePush", type: "power", name: "Gale Lunge", desc: "+0.35 push cells, but fall speed rises +12%." },
+      { id: "heavySlam", type: "power", name: "Anvil Slam", desc: "Hard drops slam harder & dampen lower wobble, +10% drop speed." },
+      { id: "shardSurge", type: "power", name: "Aurora Greed", desc: "+35% run Shards, but next 2 pieces are smaller Mini blocks." }
+    ];
+    const SAFETY_BOONS = [
+      { id: "stickySap", type: "safety", name: "Superglue Coat", desc: "Next 3 pieces bond with Superglue constraints." },
+      { id: "featherFall", type: "safety", name: "Draft Brake", desc: "Reduces fall speed by 18% for this run." },
+      { id: "anchorSave", type: "safety", name: "Fjord Tether", desc: "Adds +1 Safety Anchor & calms tower spin." }
     ];
 
-    let runState = { stickyRemaining: 0, fallMult: 1, widePool: false, pushCells: 1.5, rerolls: 0, anchorsLeft: 0, boons: [] };
+    let runState = {
+      stickyRemaining: 0, miniRemaining: 0, fallMult: 1,
+      pushCells: 1.0, slamBonus: 0, shardBonus: 1,
+      rerolls: 0, anchorsLeft: 0, clearedCheckpoints: [], boons: []
+    };
 
     function renderBoonStrip() {
       boonStrip.innerHTML = "";
       for (const b of runState.boons) {
-        const pill = document.createElement("div"); pill.className = "boon-pill"; pill.textContent = b; boonStrip.appendChild(pill);
+        const pill = document.createElement("div");
+        pill.className = `boon-pill ${b.type}`;
+        pill.textContent = b.name;
+        boonStrip.appendChild(pill);
       }
       if (runState.rerolls > 0) {
         const pill = document.createElement("div"); pill.className = "boon-pill"; pill.textContent = `Q Re-roll ×${runState.rerolls}`; boonStrip.appendChild(pill);
       }
     }
 
-    function openBoonDraft() {
+    function openCheckpointDraft(meters) {
       paused = true;
-      const pool = [...BOON_DEFS].sort(() => Math.random() - 0.5).slice(0, 3);
+      const pCard = POWER_BOONS[Math.floor(Math.random() * POWER_BOONS.length)];
+      const sCard = SAFETY_BOONS[Math.floor(Math.random() * SAFETY_BOONS.length)];
+      const pair = Math.random() < 0.5 ? [pCard, sCard] : [sCard, pCard];
+
+      boonCheckpointLabel.textContent = `Checkpoint ${meters} m Reached`;
       boonGrid.innerHTML = "";
-      for (const boon of pool) {
+      for (const boon of pair) {
         const card = document.createElement("button");
-        card.className = "boon-card";
-        card.innerHTML = `<strong>${boon.name}</strong><span>${boon.desc}</span>`;
+        card.className = `boon-card ${boon.type}`;
+        card.innerHTML = `<div class="boon-tag">${boon.type === "power" ? "Power" : "Safety"}</div><strong>${boon.name}</strong><span>${boon.desc}</span>`;
         card.addEventListener("click", () => {
-          runState.boons.push(boon.name);
+          runState.boons.push(boon);
+          if (boon.id === "overdrivePush") { runState.pushCells += 0.35; runState.fallMult *= 1.12; }
+          if (boon.id === "heavySlam") { runState.slamBonus += 2.5; runState.fallMult *= 1.1; }
+          if (boon.id === "shardSurge") { runState.shardBonus *= 1.35; runState.miniRemaining += 2; }
           if (boon.id === "stickySap") runState.stickyRemaining += 3;
           if (boon.id === "featherFall") runState.fallMult *= 0.82;
-          if (boon.id === "wideShoulders") runState.widePool = true;
-          if (boon.id === "gustMastery") runState.pushCells += 0.5;
-          if (boon.id === "timekeeper") runState.rerolls += 1;
-          if (boon.id === "auroraShield") {
+          if (boon.id === "anchorSave") {
             runState.anchorsLeft += 1;
             for (const b of placedPieces) Body.setAngularVelocity(b, b.angularVelocity * 0.25);
           }
@@ -521,13 +536,12 @@
       hardDrop: "Space", reroll: "KeyQ"
     };
     const BIND_LABELS = {
-      left: "Move Left (1.0)", right: "Move Right (1.0)",
-      pushLeft: "Power Push Left", pushRight: "Power Push Right",
+      left: "Move Left (0.5)", right: "Move Right (0.5)",
+      pushLeft: "Power Push Left (1.0)", pushRight: "Power Push Right (1.0)",
       rotate: "Rotate Piece", softDrop: "Soft Drop (Hold)",
       hardDrop: "Force Drop (Slam)", reroll: "Re-roll Next Piece"
     };
-    let keybinds = loadBinds();
-    let listeningAction = null;
+    let keybinds = loadBinds(), listeningAction = null;
     function loadBinds() {
       try { return { ...DEFAULT_BINDS, ...JSON.parse(localStorage.getItem(BINDS_KEY) || "{}") }; }
       catch (_) { return { ...DEFAULT_BINDS }; }
@@ -547,9 +561,7 @@
         btn.className = "bind-btn" + (listeningAction === action ? " listening" : "");
         btn.textContent = listeningAction === action ? "Press key..." : formatCode(keybinds[action]);
         btn.addEventListener("click", () => { listeningAction = listeningAction === action ? null : action; renderBindsUI(); });
-        row.innerHTML = `<span>${BIND_LABELS[action]}</span>`;
-        row.appendChild(btn);
-        bindsList.appendChild(row);
+        row.innerHTML = `<span>${BIND_LABELS[action]}</span>`; row.appendChild(btn); bindsList.appendChild(row);
       }
     }
 
@@ -572,10 +584,10 @@
       try {
         const ac = ensureAudio(), t = ac.currentTime, osc = ac.createOscillator(), g = ac.createGain();
         osc.type = "triangle"; osc.frequency.setValueAtTime(dir > 0 ? 235 : 215, t);
-        osc.frequency.exponentialRampToValueAtTime(540, t + 0.065);
-        osc.frequency.exponentialRampToValueAtTime(280, t + 0.145);
-        g.gain.setValueAtTime(0.11, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.155);
-        osc.connect(g); g.connect(ac.destination); osc.start(t); osc.stop(t + 0.165);
+        osc.frequency.exponentialRampToValueAtTime(560, t + 0.065);
+        osc.frequency.exponentialRampToValueAtTime(260, t + 0.15);
+        g.gain.setValueAtTime(0.12, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.16);
+        osc.connect(g); g.connect(ac.destination); osc.start(t); osc.stop(t + 0.17);
       } catch (_) {}
     }
     function playRotateBlip() {
@@ -656,7 +668,7 @@
     const WORLD_WIDTH = 1000;
     const PLATFORM_Y = 760;
     const GRID_CELL = 48;
-    const STEP_CELLS = 1.0;
+    const MOVE_STEP_CELLS = 0.5;
     const MAX_GRID_OFFSET = 5.5;
     const DROP_ZONE_Y = 120;
     const FAIL_Y = 1030;
@@ -691,11 +703,11 @@
     const midRidge = buildRidge(22, 0.84, 0.13, 2.7);
 
     let engine, world, platform, bumpers = [];
-    let placedPieces = [], glueBonds = [], particles = [], gustTrails = [];
+    let placedPieces = [], glueBonds = [], particles = [], gustTrails = [], pushRings = [];
     let activePiece = null, nextSpec = null;
-    let pieceCounter = 0, lastBoonAt = 0;
+    let pieceCounter = 0;
     let running = false, paused = false;
-    let cameraY = 0, shake = 0, auroraBoost = 0, rippleTime = 0;
+    let cameraY = 0, cameraScale = 1, shake = 0, auroraBoost = 0, rippleTime = 0;
     let pointerParallaxX = 0, pointerParallaxY = 0;
     let spawnTimer = null, tick = 0;
 
@@ -724,19 +736,14 @@
       }
     }
 
-    function pickDef() {
-      if (!runState.widePool) return PIECE_DEFS[Math.floor(Math.random() * PIECE_DEFS.length)];
-      const weighted = PIECE_DEFS.flatMap((d) => d.kind === "rect" || d.kind === "bar" ? [d, d, d] : [d]);
-      return weighted[Math.floor(Math.random() * weighted.length)];
-    }
-
     function pickSpec() {
       const tStats = computeTreeStats();
-      const def = pickDef();
+      const def = PIECE_DEFS[Math.floor(Math.random() * PIECE_DEFS.length)];
       let power = POWERS[0];
       if (runState.stickyRemaining > 0) power = POWERS[1];
+      else if (runState.miniRemaining > 0) power = POWERS[2];
       else if ((pieceCounter + 1) > 1 && (pieceCounter + 1) % 4 === 0) {
-        const pool = POWERS.slice(1);
+        const pool = [POWERS[1], POWERS[3]];
         power = Math.random() < Math.min(0.9, 0.65 + tStats.specialBonus) ? pool[Math.floor(Math.random() * pool.length)] : POWERS[0];
       }
       return { def, power };
@@ -795,13 +802,9 @@
       const midX = (glueBody.position.x + otherBody.position.x) * 0.5;
       const midY = (glueBody.position.y + otherBody.position.y) * 0.5;
       const c = Constraint.create({
-        bodyA: glueBody,
-        pointA: { x: midX - glueBody.position.x, y: midY - glueBody.position.y },
-        bodyB: otherBody,
-        pointB: { x: midX - otherBody.position.x, y: midY - otherBody.position.y },
-        stiffness: tStats.glueStiff,
-        damping: 0.35,
-        length: 0
+        bodyA: glueBody, pointA: { x: midX - glueBody.position.x, y: midY - glueBody.position.y },
+        bodyB: otherBody, pointB: { x: midX - otherBody.position.x, y: midY - otherBody.position.y },
+        stiffness: tStats.glueStiff, damping: 0.35, length: 0
       });
       World.add(world, c);
       glueBonds.push(c);
@@ -815,18 +818,14 @@
 
       engine = Engine.create({ gravity: { x: 0, y: 0.95 }, positionIterations: 8, velocityIterations: 6, constraintIterations: 4 });
       world = engine.world;
-      placedPieces = []; glueBonds = []; particles = []; gustTrails = []; bumpers = [];
-      activePiece = null; pieceCounter = 0; lastBoonAt = 0;
-      cameraY = 0; shake = 0; auroraBoost = 0; paused = false;
+      placedPieces = []; glueBonds = []; particles = []; gustTrails = []; pushRings = []; bumpers = [];
+      activePiece = null; pieceCounter = 0;
+      cameraY = 0; cameraScale = 1; shake = 0; auroraBoost = 0; paused = false;
 
       runState = {
-        stickyRemaining: 0,
-        fallMult: tStats.fallPenalty,
-        widePool: false,
-        pushCells: tStats.basePushCells,
-        rerolls: tStats.startRerolls,
-        anchorsLeft: tStats.anchors,
-        boons: []
+        stickyRemaining: 0, miniRemaining: 0, fallMult: tStats.fallPenalty,
+        pushCells: tStats.basePushCells, slamBonus: 0, shardBonus: 1,
+        rerolls: tStats.startRerolls, anchorsLeft: tStats.anchors, clearedCheckpoints: [], boons: []
       };
       renderBoonStrip();
 
@@ -841,8 +840,7 @@
       if (cfg.bumpers) {
         const bL = Bodies.rectangle(WORLD_WIDTH / 2 - platW / 2 + 10, PLATFORM_Y - 26, 20, 42, { isStatic: true, chamfer: { radius: 6 } });
         const bR = Bodies.rectangle(WORLD_WIDTH / 2 + platW / 2 - 10, PLATFORM_Y - 26, 20, 42, { isStatic: true, chamfer: { radius: 6 } });
-        bumpers = [bL, bR];
-        World.add(world, bumpers);
+        bumpers = [bL, bR]; World.add(world, bumpers);
       }
 
       Events.on(engine, "collisionStart", (event) => {
@@ -850,8 +848,7 @@
           const rootA = pair.bodyA.parent || pair.bodyA;
           const rootB = pair.bodyB.parent || pair.bodyB;
           if (activePiece && !activePiece.locked && (rootA === activePiece.body || rootB === activePiece.body)) {
-            const other = rootA === activePiece.body ? rootB : rootA;
-            lockActivePiece(false, other);
+            lockActivePiece(false, rootA === activePiece.body ? rootB : rootA);
           } else {
             if (rootA.gameMeta && rootA.gameMeta.powerId === "glue" && !rootA.gameMeta.glued) bondGluePiece(rootA, rootB);
             if (rootB.gameMeta && rootB.gameMeta.powerId === "glue" && !rootB.gameMeta.glued) bondGluePiece(rootB, rootA);
@@ -873,21 +870,41 @@
       return minY;
     }
 
+    function currentHeightMeters() {
+      return Math.max(0, (PLATFORM_Y - MODES[currentMode].platformH / 2 - getTowerTopY()) / 42);
+    }
+
+    function checkCheckpointProgress() {
+      const h = currentHeightMeters();
+      for (const cp of CHECKPOINTS) {
+        if (h >= cp && !runState.clearedCheckpoints.includes(cp)) {
+          runState.clearedCheckpoints.push(cp);
+          openCheckpointDraft(cp);
+          break;
+        }
+      }
+    }
+
     function spawnNextPiece() {
       pieceCounter += 1;
       const spec = nextSpec || pickSpec();
       if (runState.stickyRemaining > 0 && spec.power.id === "glue") runState.stickyRemaining -= 1;
+      if (runState.miniRemaining > 0 && spec.power.id === "mini") runState.miniRemaining -= 1;
       nextSpec = pickSpec();
       drawNextPreview();
 
       const topY = getTowerTopY();
-      const spawnY = Math.min(DROP_ZONE_Y, topY - 250);
+      const spawnY = Math.min(DROP_ZONE_Y, topY - 240);
       const startX = gridToWorldX(0);
       const body = createCompoundBody(spec.def, startX, spawnY, 0, spec.power, false);
       Body.setStatic(body, true);
       World.add(world, body);
 
-      activePiece = { def: spec.def, power: spec.power, body, gridX: 0, visualX: startX, x: startX, y: spawnY, angle: 0, fastDrop: false, locked: false, lastPushAt: 0 };
+      activePiece = {
+        def: spec.def, power: spec.power, body,
+        gridX: 0, visualX: startX, x: startX, y: spawnY, angle: 0,
+        lungeOffset: 0, fastDrop: false, locked: false, lastPushAt: 0
+      };
       hudPower.textContent = runState.stickyRemaining > 0 ? `Superglue (${runState.stickyRemaining})` : spec.power.label;
     }
 
@@ -904,40 +921,43 @@
       Body.setAngularVelocity(activePiece.body, 0);
     }
 
+    // Normal move = 0.5 grid step
     function stepMove(dir) {
       if (!running || paused || !activePiece || activePiece.locked) return;
-      const nextGrid = Math.max(-MAX_GRID_OFFSET, Math.min(MAX_GRID_OFFSET, activePiece.gridX + dir * STEP_CELLS));
+      const nextGrid = Math.max(-MAX_GRID_OFFSET, Math.min(MAX_GRID_OFFSET, activePiece.gridX + dir * MOVE_STEP_CELLS));
       if (nextGrid === activePiece.gridX) return;
       activePiece.gridX = nextGrid; syncActivePieceToGrid(); playMoveThump();
     }
 
+    // Power push = 1.0 grid step (or higher with boons/Zephyr) + lunge animation
     function pushPiece(dir) {
       if (!running || paused || !activePiece || activePiece.locked) return;
-      const cooldown = Math.max(80, 185 - computeTreeStats().pushCdSave);
+      const cooldown = Math.max(85, 190 - computeTreeStats().pushCdSave);
       const now = performance.now();
       if (now - activePiece.lastPushAt < cooldown) return;
       const nextGrid = Math.max(-MAX_GRID_OFFSET, Math.min(MAX_GRID_OFFSET, activePiece.gridX + dir * runState.pushCells));
       if (nextGrid === activePiece.gridX) return;
-      activePiece.gridX = nextGrid; activePiece.lastPushAt = now; syncActivePieceToGrid();
+      activePiece.gridX = nextGrid;
+      activePiece.lastPushAt = now;
+      activePiece.lungeOffset = -dir * 22;
+      syncActivePieceToGrid();
       auroraBoost = Math.min(1, auroraBoost + 0.35);
       gustTrails.push({ x: activePiece.x, y: activePiece.y, dir, life: 1 });
-      spawnParticles(activePiece.x - dir * 24, activePiece.y, "#f7c95c", 8);
+      pushRings.push({ x: activePiece.x, y: activePiece.y, r: 8, life: 1 });
+      spawnParticles(activePiece.x - dir * 24, activePiece.y, "#f7c95c", 9);
       playGoofyPush(dir);
     }
 
     function rotatePiece() {
       if (!running || paused || !activePiece || activePiece.locked) return;
-      activePiece.angle += Math.PI / 2;
-      Body.setAngle(activePiece.body, activePiece.angle);
-      playRotateBlip();
+      activePiece.angle += Math.PI / 2; Body.setAngle(activePiece.body, activePiece.angle); playRotateBlip();
     }
 
     function hardDrop() {
       if (!running || paused || !activePiece || activePiece.locked) return;
       const ghost = computeGhostTarget();
       if (ghost) {
-        activePiece.y = ghost.y;
-        Body.setPosition(activePiece.body, { x: activePiece.x, y: activePiece.y });
+        activePiece.y = ghost.y; Body.setPosition(activePiece.body, { x: activePiece.x, y: activePiece.y });
         lockActivePiece(true, ghost.hitBody);
       } else {
         lockActivePiece(true, null);
@@ -949,32 +969,35 @@
       activePiece.locked = true;
       const b = activePiece.body;
       Body.setStatic(b, false);
-      Body.setVelocity(b, { x: 0, y: isHardDrop ? 4.5 : 1.2 });
+      Body.setVelocity(b, { x: 0, y: (isHardDrop ? 4.5 : 1.2) + (isHardDrop ? runState.slamBonus * 0.4 : 0) });
 
-      if (activePiece.power.id === "glue" && contactBody) {
-        bondGluePiece(b, contactBody);
-      } else if (activePiece.power.id === "heavy") {
+      if (activePiece.power.id === "glue" && contactBody) bondGluePiece(b, contactBody);
+      else if (activePiece.power.id === "heavy" || runState.slamBonus > 0) {
         Body.setAngularVelocity(b, 0);
-        for (const p of placedPieces) Body.setAngularVelocity(p, p.angularVelocity * 0.4);
+        for (const p of placedPieces) Body.setAngularVelocity(p, p.angularVelocity * 0.45);
       }
 
       b.gameMeta.settledAt = tick;
       placedPieces.push(b);
 
       const isHeavy = activePiece.power.id === "heavy";
-      shake = Math.max(shake, isHardDrop ? 10 : (isHeavy ? 8 : 3.5));
+      shake = Math.max(shake, isHardDrop ? 10 + runState.slamBonus : (isHeavy ? 8 : 3.5));
       rippleTime = 1;
       auroraBoost = Math.min(1, auroraBoost + (isHeavy || isHardDrop ? 0.5 : 0.2));
       spawnParticles(b.position.x, b.bounds.max.y - 4, b.gameMeta.accent || "#f7c95c", isHardDrop ? 18 : 11);
       playLandSound(activePiece.power.id, isHardDrop);
 
       activePiece = null;
-      const lockedCount = placedPieces.length;
       spawnTimer = setTimeout(() => {
         if (!running) return;
-        if (lockedCount % 8 === 0 && lockedCount > lastBoonAt) { lastBoonAt = lockedCount; openBoonDraft(); }
-        if (!activePiece) spawnNextPiece();
-      }, isHardDrop ? 150 : 230);
+        checkCheckpointProgress();
+        if (!activePiece && paused === false) spawnNextPiece();
+        else if (!activePiece) {
+          const wait = setInterval(() => {
+            if (!paused && running && !activePiece) { clearInterval(wait); spawnNextPiece(); }
+          }, 80);
+        }
+      }, isHardDrop ? 150 : 220);
     }
 
     function computeGhostTarget() {
@@ -987,10 +1010,6 @@
         if (hit) return { y: testY - 6, hitBody: hit };
       }
       return { y: PLATFORM_Y - MODES[currentMode].platformH / 2 - 20, hitBody: platform };
-    }
-
-    function currentHeightMeters() {
-      return Math.max(0, (PLATFORM_Y - MODES[currentMode].platformH / 2 - getTowerTopY()) / 42);
     }
 
     function updateHud() {
@@ -1013,7 +1032,7 @@
       if (spawnTimer) { clearTimeout(spawnTimer); spawnTimer = null; }
       updateHud();
       const h = currentHeightMeters();
-      const mult = MODES[currentMode].shardMult * computeTreeStats().shardMult;
+      const mult = MODES[currentMode].shardMult * computeTreeStats().shardMult * runState.shardBonus;
       const raw = h < 3 ? 0 : (h * 0.45 + placedPieces.length * 0.12);
       const earned = Math.max(h >= 3 ? 1 : 0, Math.floor(raw * mult));
       shards += earned; saveShards();
@@ -1033,6 +1052,7 @@
       for (const s of snowMotes) { s.y += s.vy; s.x += Math.sin(tick * 0.02 + s.drift) * 0.35; if (s.y > 920) { s.y = -20; s.x = Math.random() * 1000; } }
       for (let i = particles.length - 1; i >= 0; i--) { const p = particles[i]; p.x += p.vx; p.y += p.vy; p.vy += 0.16; p.life -= p.decay; if (p.life <= 0) particles.splice(i, 1); }
       for (let i = gustTrails.length - 1; i >= 0; i--) { gustTrails[i].life -= 0.07; if (gustTrails[i].life <= 0) gustTrails.splice(i, 1); }
+      for (let i = pushRings.length - 1; i >= 0; i--) { pushRings[i].r += 3.2; pushRings[i].life -= 0.08; if (pushRings[i].life <= 0) pushRings.splice(i, 1); }
       if (shake > 0) shake *= 0.84;
       if (auroraBoost > 0) auroraBoost *= 0.965;
       if (rippleTime > 0) rippleTime *= 0.95;
@@ -1046,6 +1066,7 @@
       }
 
       if (activePiece && !activePiece.locked) {
+        activePiece.lungeOffset *= 0.72;
         activePiece.visualX += (activePiece.x - activePiece.visualX) * tStats.snapSpeed;
         const cfg = MODES[currentMode];
         const speed = (activePiece.fastDrop ? 11.5 : cfg.fallBase + Math.min(placedPieces.length * 0.025, 1.5)) * runState.fallMult;
@@ -1074,7 +1095,11 @@
         }
       }
 
-      const targetCamY = Math.min(0, getTowerTopY() - 450);
+      // Tricky Towers–style dynamic FOV: zoom out gently as height grows
+      const h = currentHeightMeters();
+      const targetZoom = Math.max(0.56, 1 - Math.min(0.44, h * 0.011));
+      cameraScale += (targetZoom - cameraScale) * 0.05;
+      const targetCamY = Math.min(0, (getTowerTopY() - 520) * targetZoom);
       cameraY += (targetCamY - cameraY) * 0.07;
       updateHud();
     }
@@ -1194,9 +1219,10 @@
       drawBackground(viewW, viewH, altitudeRatio);
       if (!platform) return;
 
-      const scale = Math.min(viewW / (WORLD_WIDTH * 0.78), viewH / 960);
+      const baseScale = Math.min(viewW / (WORLD_WIDTH * 0.78), viewH / 960);
+      const scale = baseScale * cameraScale;
       const offsetX = (viewW - WORLD_WIDTH * scale) / 2 + (Math.random() - 0.5) * shake;
-      const offsetY = -cameraY * scale + (Math.random() - 0.5) * shake;
+      const offsetY = (viewH * (1 - cameraScale) * 0.72) - cameraY * scale + (Math.random() - 0.5) * shake;
 
       ctx.save(); ctx.translate(offsetX, offsetY); ctx.scale(scale, scale);
 
@@ -1208,6 +1234,22 @@
         ctx.fillStyle = `rgba(248, 250, 252, ${0.18 + altitudeRatio * 0.35})`;
         ctx.beginPath(); ctx.arc(s.x, s.y + cameraY * 0.5, s.r, 0, Math.PI * 2); ctx.fill();
       }
+
+      // Checkpoint horizon banners
+      const baseTop = PLATFORM_Y - MODES[currentMode].platformH / 2;
+      ctx.save(); ctx.font = "700 12px Inter, system-ui, sans-serif";
+      for (const cp of CHECKPOINTS) {
+        const y = baseTop - cp * 42;
+        const cleared = runState.clearedCheckpoints.includes(cp);
+        ctx.setLineDash([6, 8]);
+        ctx.strokeStyle = cleared ? "rgba(94, 234, 212, 0.36)" : "rgba(247, 201, 92, 0.22)";
+        ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.moveTo(WORLD_WIDTH / 2 - 280, y); ctx.lineTo(WORLD_WIDTH / 2 + 280, y); ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle = cleared ? "rgba(94, 234, 212, 0.75)" : "rgba(247, 201, 92, 0.65)";
+        ctx.fillText(`CP ${cp}m`, WORLD_WIDTH / 2 + 288, y + 4);
+      }
+      ctx.restore();
 
       if (activePiece && !activePiece.locked) {
         ctx.save(); ctx.strokeStyle = "rgba(248, 250, 252, 0.16)"; ctx.lineWidth = 1.5;
@@ -1233,10 +1275,14 @@
         ctx.lineWidth = 2; ctx.strokeStyle = "rgba(15,23,42,0.7)"; ctx.stroke();
       }
 
+      for (const r of pushRings) {
+        ctx.save(); ctx.globalAlpha = r.life * 0.55; ctx.strokeStyle = "#f7c95c"; ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.arc(r.x, r.y, r.r, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
+      }
       for (const g of gustTrails) {
-        ctx.save(); ctx.globalAlpha = g.life * 0.45; ctx.strokeStyle = "#f7c95c"; ctx.lineWidth = 3;
-        ctx.beginPath(); ctx.moveTo(g.x - g.dir * 75, g.y - 12); ctx.lineTo(g.x - g.dir * 16, g.y - 12);
-        ctx.moveTo(g.x - g.dir * 60, g.y + 12); ctx.lineTo(g.x - g.dir * 10, g.y + 12); ctx.stroke(); ctx.restore();
+        ctx.save(); ctx.globalAlpha = g.life * 0.5; ctx.strokeStyle = "#f7c95c"; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.moveTo(g.x - g.dir * 82, g.y - 12); ctx.lineTo(g.x - g.dir * 16, g.y - 12);
+        ctx.moveTo(g.x - g.dir * 64, g.y + 12); ctx.lineTo(g.x - g.dir * 10, g.y + 12); ctx.stroke(); ctx.restore();
       }
 
       if (activePiece && !activePiece.locked) {
@@ -1245,18 +1291,15 @@
           const ghostBody = createCompoundBody(activePiece.def, activePiece.x, ghost.y, activePiece.angle, activePiece.power, true);
           drawBody(ghostBody, true);
         }
-        drawBody(activePiece.body, false, activePiece.visualX);
+        drawBody(activePiece.body, false, activePiece.visualX + activePiece.lungeOffset);
       }
 
       for (const b of placedPieces) drawBody(b, false);
 
-      // Draw glowing pink Superglue bond seals
       for (const c of glueBonds) {
         if (!c.bodyA || !c.pointA) continue;
-        const bx = c.bodyA.position.x + c.pointA.x;
-        const by = c.bodyA.position.y + c.pointA.y;
         ctx.fillStyle = "rgba(244, 114, 182, 0.85)";
-        ctx.beginPath(); ctx.arc(bx, by, 5, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(c.bodyA.position.x + c.pointA.x, c.bodyA.position.y + c.pointA.y, 5, 0, Math.PI * 2); ctx.fill();
       }
 
       for (const p of particles) {
